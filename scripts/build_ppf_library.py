@@ -10,8 +10,9 @@ automatically if it is missing), so the only reason to run it by hand is to add 
 re-tune a model without restarting the server.
 
 What the .npz actually contains, since the name "hash table" is the obvious guess
-and is wrong: the *sampled oriented point clouds* and their metadata -- not the PPF
-hashtable. OpenCV's PPF3DDetector has no serialization in its bindings, so the
+and is wrong: the *sampled oriented point clouds* (a sparse one PPF votes with, a
+dense one the verification score is measured against) and their metadata -- not the
+PPF hashtable. OpenCV's PPF3DDetector has no serialization in its bindings, so the
 hashtable is rebuilt in-process at startup (1-2s per model). What this file saves
 you is the slow, fiddly, version-sensitive half of the offline stage -- mesh
 loading, mm-to-metre scaling, surface sampling, normal assignment, extent
@@ -53,6 +54,9 @@ def main() -> int:
                     help='PLY units -> metres (default: %(default)s, i.e. mm)')
     ap.add_argument('--model-points', type=int, default=PPFParams.n_model_points,
                     help='target sampled points per model (default: %(default)s)')
+    ap.add_argument('--verify-spacing', type=float, default=PPFParams.verify_spacing,
+                    help='spacing in metres of the dense cloud the score is measured '
+                         'against; keep it under PPF_TAU / 1.75 (default: %(default)s)')
     ap.add_argument('--relative-sampling-step', type=float,
                     default=PPFParams.relative_sampling_step,
                     help='library-wide PPF sampling step (default: %(default)s)')
@@ -83,6 +87,7 @@ def main() -> int:
         params = PPFParams(
             mesh_scale=args.mesh_scale,
             n_model_points=args.model_points,
+            verify_spacing=args.verify_spacing,
             relative_sampling_step=args.relative_sampling_step,
             relative_distance_step=args.relative_sampling_step,
             num_angles=args.num_angles)
@@ -102,7 +107,8 @@ def main() -> int:
     print(f"\n{len(lib.models)} model(s) in {args.out}:")
     for m in sorted(lib.models, key=lambda r: -r.diameter):
         step = f"  step={m.sampling_step}" if m.sampling_step else ""
-        print(f"  {m.name:24s} {len(m.cloud):5d} pts  diam={m.diameter*1000:6.1f}mm  "
+        print(f"  {m.name:24s} {len(m.cloud):5d} pts  {len(m.verify_cloud):6d} verify  "
+              f"diam={m.diameter*1000:6.1f}mm  "
               f"extents={np.round(np.asarray(m.extents)*1000, 1).tolist()}mm{step}")
 
     # Same-size pairs cannot be separated by the extent pre-filter, so they are the

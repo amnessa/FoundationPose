@@ -78,6 +78,9 @@ Configuration (all optional, via env vars):
                      raise this once you have watched real margins, and set
                      PPF_STRICT=1 to refuse rather than guess.        (0.0)
     PPF_TAU          verification inlier radius in metres, i.e. your depth noise (0.008)
+    PPF_NORMAL_RADIUS  radius in metres of the plane fit behind each scene normal.
+                     Several times the depth noise; too large smooths across the
+                     creases of small parts.                          (0.015)
     SYMMETRY_INFO    BOP models_info-style .json with `symmetries_discrete` /
                      `symmetries_continuous` for the object. Strongly recommended
                      for symmetric parts (plates, blocks): without it, registration
@@ -134,6 +137,7 @@ from Utils import draw_posed_3d_box, draw_xyz_axis, symmetry_tfs_from_info  # no
 
 sys.path.insert(0, os.path.join(CODE_DIR, "scripts"))
 from ppf_classifier import (  # noqa: E402
+    LibraryFormatError,
     PPFLibrary,
     PPFParams,
     QueryParams,
@@ -159,6 +163,7 @@ PPF_LIBRARY = os.environ.get("PPF_LIBRARY", os.path.join(CODE_DIR, "Data", "ppf_
 PPF_MIN_MARGIN = float(os.environ.get("PPF_MIN_MARGIN", "0.0"))
 PPF_STRICT = os.environ.get("PPF_STRICT", "0") not in ("0", "false", "False")
 PPF_TAU = float(os.environ.get("PPF_TAU", "0.008"))
+PPF_NORMAL_RADIUS = float(os.environ.get("PPF_NORMAL_RADIUS", "0.015"))
 
 SAM2_CKPT = os.environ.get(
     "SAM2_CKPT", os.path.join(CODE_DIR, "weights", "sam2", "sam2.1_hiera_small.pt"))
@@ -413,13 +418,19 @@ def load_ppf_library():
         logging.info("PPF_ENABLE=0: classification off, every request uses MESH_PATH")
         return None
     try:
+        why = f"no library at {PPF_LIBRARY}"
         if os.path.exists(PPF_LIBRARY):
-            return PPFLibrary.load(PPF_LIBRARY, train=True)
+            try:
+                return PPFLibrary.load(PPF_LIBRARY, train=True)
+            except LibraryFormatError as exc:
+                # Written by an older version of the classifier. Everything in it is
+                # derived from the .ply files, so rebuilding loses nothing.
+                why = str(exc)
         paths = find_ply_files(CAD_DIR)
         if not paths:
             logging.warning(f"no .ply files in CAD_DIR={CAD_DIR}; classification off")
             return None
-        logging.info(f"no library at {PPF_LIBRARY}; building it from {len(paths)} "
+        logging.info(f"{why}; building it from {len(paths)} "
                      f"CAD file(s) in {CAD_DIR}")
         lib = PPFLibrary.build(paths, PPFParams(mesh_scale=MESH_SCALE))
         if not lib.models:
@@ -459,7 +470,7 @@ def classify_object(depth, K, mask, timer=None):
 
     started = time.monotonic()
     t_cloud = time.perf_counter()
-    pts, nrm = scene_cloud_from_mask(depth, K, mask)
+    pts, nrm = scene_cloud_from_mask(depth, K, mask, normal_radius=PPF_NORMAL_RADIUS)
     if timer:
         timer.add('mask -> scene point cloud', time.perf_counter() - t_cloud,
                   detail=f"{len(pts)} pts")
@@ -773,6 +784,7 @@ def health():
             "min_margin": PPF_MIN_MARGIN,
             "strict": PPF_STRICT,
             "tau_m": PPF_TAU,
+            "normal_radius_m": PPF_NORMAL_RADIUS,
         },
         "tracking": TRACK_SERVER.health() if TRACK_SERVER is not None else None,
     })
@@ -902,6 +914,7 @@ def add_model():
             "diameter_m": round(rec.diameter, 5),
             "extents_m": np.asarray(rec.extents).round(5).tolist(),
             "model_points": int(len(rec.cloud)),
+            "verify_points": int(len(rec.verify_cloud)),
             "models": LIBRARY.names,
             # A newly exported part is exactly where a wrong FreeCAD export unit
             # shows up, and the extent pre-filter compares physical size, so a

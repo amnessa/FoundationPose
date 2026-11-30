@@ -45,6 +45,16 @@ lets a small model win by hiding inside it. The product punishes both. This is
 structurally Birdal & Ilic's Eq. 11 (3DV 2015) with the occlusion discount
 replaced by an explicit visibility test (backface culling plus a coarse z-buffer).
 
+Both terms are measured against a **dense** sampling of the CAD — one point per
+3 mm voxel (`verify_spacing`, `--verify-spacing`) — not against the ~600 points PPF
+votes with. On a large model those 600 points sit further apart than `tau` (13 mm
+on a 220 mm plate), so a scene point lying exactly on the CAD can have no model
+point in reach. On rendered depth, the score at the *ground-truth* pose ranged from
+0.34 to 1.00 across the library when measured against the sparse cloud, falling
+with model size; against the dense cloud it is 0.97–1.00 for every model. The
+spacing must stay under `tau / 1.75`; the classifier warns if `PPF_TAU` is set
+below that.
+
 `tau` is **absolute metres** (`PPF_TAU`, default 8 mm), not a fraction of the model
 diameter. It represents depth-sensor noise, which is a property of the camera, not
 of the CAD. Making it model-relative hands large models a wider tolerance than
@@ -94,7 +104,8 @@ only needed to add or re-tune a model without a restart.
 **What the `.npz` contains** — the name "hash table" is the obvious guess and it is
 wrong. OpenCV's `PPF3DDetector` exposes only `trainModel` and `match`; the trained
 hashtable **cannot be serialized**. The file holds the *sampled oriented point
-clouds* and their metadata: the slow, version-sensitive half of the offline stage
+clouds* (the sparse one PPF votes with and the dense one the score is measured
+against) and their metadata: the slow, version-sensitive half of the offline stage
 (mesh loading, mm→m scaling, surface sampling, normal assignment, extent
 measurement). Detectors are rebuilt in-process at startup, ~1–2 s per model.
 
@@ -209,6 +220,7 @@ A reply without `object_name` still parses, so an older server keeps working.
 | `CAD_DIR` | `Data/Input` | directory scanned for library `.ply` files |
 | `PPF_LIBRARY` | `Data/ppf_library.npz` | the library file |
 | `PPF_TAU` | `0.008` | verification inlier radius in metres — your depth noise |
+| `PPF_NORMAL_RADIUS` | `0.015` | radius in metres of the plane fit behind each scene normal |
 | `MESH_SCALE` | `0.001` | CAD units → metres, applied to every model (see Units above) |
 | `PPF_MIN_MARGIN` | `0.0` | margin below which a result is flagged ambiguous |
 | `PPF_STRICT` | `0` | `1` refuses ambiguous/failed classification instead of falling back |

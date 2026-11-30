@@ -5,7 +5,7 @@
     python scripts/ppf_selftest.py --views 4 --noise 0.003
 
 For every model in the library this renders a synthetic partial view of it -- a
-random rotation, backface culling, Gaussian depth noise -- and runs the full
+random rotation, hidden-point removal, Gaussian depth noise -- and runs the full
 classifier against the whole library. The diagonal should win.
 
 Run it after every rebuild, and especially after `--add`ing a new part. It is the
@@ -35,20 +35,27 @@ CODE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, CODE_DIR)
 sys.path.insert(0, os.path.join(CODE_DIR, 'scripts'))
 
-from ppf_classifier import PPFLibrary, QueryParams  # noqa: E402
+from ppf_classifier import PPFLibrary, QueryParams, _visible_model_points  # noqa: E402
 
 DEFAULT_LIBRARY = os.path.join(CODE_DIR, "Data", "ppf_library.npz")
 K = np.array([[600.0, 0, 320], [0, 600.0, 240], [0, 0, 1]])
 
 
 def synthetic_view(cloud: np.ndarray, seed: int, noise: float, distance: float):
-    """One partial view of a model cloud: random pose, backface cull, add noise."""
+    """One partial view of a model cloud: random pose, hidden points removed, noise.
+
+    Hidden means back-facing *or* behind another part of the same model -- the same
+    visibility test the classifier scores with. Backface culling alone leaves a
+    non-convex part (an elbow, the S-sheet) with points no camera could see, and the
+    classifier then rightly declines to explain them: an honest score against a
+    dishonest scene.
+    """
     rng = np.random.default_rng(seed)
     R = trimesh.transformations.random_rotation_matrix(rng.random(3))[:3, :3]
     t = np.array([0.02, -0.01, distance])
     P = cloud[:, :3] @ R.T + t
     N = cloud[:, 3:] @ R.T
-    vis = np.einsum('ij,ij->i', N, -P) > 0
+    vis = _visible_model_points(P, N, K, 0.008)
     P, N = P[vis], N[vis]
     return P + rng.normal(0, noise, P.shape), N
 
@@ -86,7 +93,10 @@ def main() -> int:
     weak_diagonal, confusions = [], []
     for m in targets:
         for v in range(args.views):
-            pts, nrm = synthetic_view(m.cloud, seed=1000 + v, noise=args.noise,
+            # Viewed from the dense cloud, not the sparse one PPF was trained on: a
+            # scene made of the very points in the hashtable is a test PPF cannot
+            # fail, and one too sparse for `explained` to be measured against.
+            pts, nrm = synthetic_view(m.verify_cloud, seed=1000 + v, noise=args.noise,
                                       distance=args.distance)
             rep = lib.classify(pts, nrm, K=K, q=q)
             scores = rep.get('scores', {})

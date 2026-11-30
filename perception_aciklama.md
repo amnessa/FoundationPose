@@ -347,11 +347,16 @@ Nokta kameranın 13.5 cm sağında, 2.7 cm aşağısında, 50 cm ilerisinde.
    nesnenin etrafında var olmayan bir "etek" oluşturur. Kenarı atmak bunu önler.
 2. **Maske biraz genişletilmiş hâliyle (4 px dilate) geri izdüşülür.** Bu genişletme
    yalnızca normaller için yapılıyor (3. madde).
-3. **Yüzey normalleri tahmin edilir.** Her noktanın en yakın 12 komşusuna bir düzlem
-   oturtulur. Düzlemin dik vektörü o noktanın normalidir (OpenCV
-   `computeNormalsPC3d`). Kenardaki bir noktanın komşuları tek taraftadır ve normali
-   içe yatar. Genişletilmiş bölgede hesaplayıp kenarı sonra atınca kalan her noktanın
-   tam bir komşuluğu olur.
+3. **Yüzey normalleri tahmin edilir.** Her noktanın **15 mm** yarıçapı içindeki tüm
+   komşularına bir düzlem oturtulur (`estimate_normals`, yarıçap `PPF_NORMAL_RADIUS`
+   ile ayarlanır). Düzlemin dik vektörü o noktanın normalidir. Komşuluk "en yakın k
+   piksel" değil, metre cinsinden bir yarıçaptır. Çünkü 0.8 m'de bir piksel 1 mm'den
+   dardır ve derinlik 1 mm'ye yuvarlanır. Yan yana bir düzine piksele oturtulan düzlem
+   yüzeyi değil bu basamakları ölçer: gerçek bir çelik plakada o normaller plakanın
+   düzleminden ortanca 20° sapıyordu. 15 mm bunu yarıya indirir. Daha büyük yarıçap
+   küçük parçaların kenarlarını yuvarlamaya başlar. Kenardaki bir noktanın komşuları
+   tek taraftadır ve normali içe yatar. Komşular genişletilmiş bölgeden alındığı için
+   kalan her noktanın iki tarafında da komşusu olur.
 4. **Normaller kameraya doğru çevrilir.** CAD'lerdeki yüzey normalleri dışa bakar.
    Sahnedekiler de dışa, yani kameraya bakmalı. Yoksa PPF'deki açılar tutmaz.
 5. **Genişletilmiş kısım atılır**, yalnızca aşındırılmış maskenin içi kalır.
@@ -434,8 +439,11 @@ yapar):
 3. Voksel ile **~600 noktaya** seyreltilir. Her vokselden ortalama değil, bir
    temsilci alınır. Ortalama köşeleri yuvarlar ve iki yüz arasında hiçbir yüze ait
    olmayan normaller üretir.
-4. Model bulutu (**~600×6**), çapı ve boyutları `Data/ppf_library.npz` dosyasına
-   kaydedilir.
+4. Aynı yöntemle, ama sabit 3 mm'lik vokselle (`verify_spacing`) ikinci ve **sık**
+   bir bulut üretilir. Parçanın büyüklüğüne göre birkaç bin ile ~20 000 nokta arasında
+   olur. PPF bununla oy vermez. Skor bu buluta göre ölçülür (aşağıda).
+5. Model bulutu (**~600×6**), sık doğrulama bulutu, çap ve boyutlar
+   `Data/ppf_library.npz` dosyasına kaydedilir.
 
 **Bu 600×6 hangi çerçevede?** Sahne bulutuyla aynı anlam (konum + normal), ama
 **hiçbir yere dönüştürülmemiş** hâlde: **CAD'in kendi çerçevesinde.** Orijin ve
@@ -587,6 +595,13 @@ skor      = coverage × explained          (0 ile 1 arası)
 Yalnızca `coverage` kullanılsa büyük bir model sahneyi örterek kazanır. Yalnızca
 `explained` kullanılsa küçük bir model sahnenin içine saklanarak kazanır. Çarpım
 ikisini de cezalandırır.
+
+Buradaki "model", PPF'in oy verdiği ~600 nokta değil, **3 mm aralıklı sık doğrulama
+bulutudur**. Sebebi τ'nun 8 mm olması: 220 mm'lik bir plakada 600 nokta birbirinden
+13 mm uzakta durur. Yani tam CAD'in üstündeki bir sahne noktasının τ içinde hiç model
+noktası olmayabilir. Seyrek bulutla ölçüldüğünde **doğru pozdaki** skor kütüphanede
+0.34 (`assembly_mesh`) ile 1.00 (`smallplate`) arasında değişiyordu ve model büyüdükçe
+düşüyordu. Sık bulutla her model için 0.97–1.00.
 
 5. Her modelin skoru en iyi hipotezininkidir. **En yüksek skor kazanır.**
    Birinci ile ikinci arasındaki fark (**margin**) kararın ne kadar güvenli

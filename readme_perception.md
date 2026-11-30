@@ -166,10 +166,10 @@ PPF is built entirely on surface normals (step 3), so this part matters:
 | operation | why |
 |---|---|
 | The mask is **eroded** by 2 px | Pixels on the silhouette straddle the object and the background. Their depth is a mix of both and forms a skirt of geometry that does not exist. |
-| Normals are computed on a slightly **dilated** region (4 px), then the border is dropped | A point on the border has neighbours on one side only, so its normal tips inward. Computing on a wider region and then dropping the border gives every kept point a full neighbourhood. |
-| Normal estimation: a plane is fitted to each point's 12 nearest neighbours (OpenCV `computeNormalsPC3d`) | |
+| Normal estimation: a plane is fitted to every point within **15 mm** (`PPF_NORMAL_RADIUS`) of each kept point (`estimate_normals`) | The radius is metric, not "the k nearest pixels". At 0.8 m a pixel is under 1 mm wide and depth is quantised to 1 mm, so a fit over a dozen neighbouring pixels measures the quantisation staircase: on a real steel plate those normals were a median 20° off the plate's plane. 15 mm halves that. Larger starts smoothing across the creases of small parts. |
+| The neighbours for that fit come from a slightly **dilated** region (4 px); only points inside the eroded mask are kept | A point on the border has neighbours on one side only, so its normal tips inward. Drawing neighbours from a wider region gives every kept point neighbours on both sides. |
 | Normals are flipped **toward the camera** | CAD face normals point outward. Scene normals must point outward too (toward the camera), or the PPF angles do not line up. |
-| Voxel downsampling, voxel = max(object diameter / 60, 1.5 mm), capped at **2000 points** | 2000 points is plenty for one object. More only costs time. |
+| Voxel downsampling, voxel = max(object diameter / 60, 1.5 mm), capped at **2000 points**. Normals are computed only for these points, but fitted to all the pixels around them | 2000 points is plenty for one object. More only costs time. |
 
 **Output:** the scene cloud, **N×6** (`x, y, z, nx, ny, nz`), N ≤ 2000, metres.
 Because it is seen from one side, this cloud is **partial**: only the faces looking
@@ -197,7 +197,12 @@ match. So:
 3. The cloud is thinned with a voxel grid to **~600 points**. One representative
    point is kept per voxel, not an average. Averaging would round off the box's
    corners and create 45° normals between two faces that belong to neither.
-4. Saved: the model cloud (**~600×6**), its diameter, and its axis-aligned extents.
+4. A second, **dense** cloud is made the same way with a fixed 3 mm voxel
+   (`verify_spacing`): a few thousand to ~20 000 points depending on the part's
+   size. PPF does not vote with it. It is what the score in step 3d is measured
+   against.
+5. Saved: the model cloud (**~600×6**), the dense verification cloud, the diameter,
+   and the axis-aligned extents.
 
 **Does the CAD have to be watertight?** Sampling is by surface area, so the mesh
 does not strictly need to be closed. But the normals **must point outward**
@@ -290,6 +295,14 @@ score     = coverage × explained          (between 0 and 1)
 
 With `coverage` alone, a big model wins by blanketing the scene. With `explained`
 alone, a small model wins by hiding inside it. The product penalizes both.
+
+"The model" in both lines is the **dense 3 mm verification cloud**, not the ~600
+points PPF votes with. This matters because τ is 8 mm: 600 points on a 220 mm plate
+sit 13 mm apart, so a scene point lying exactly on the CAD can still have no model
+point within τ. Measured against the sparse cloud, the score at the *correct* pose
+ranged from 0.34 (`assembly_mesh`) to 1.00 (`smallplate`) across the library — a
+handicap that grows with model size. Against the dense cloud it is 0.97–1.00 for
+every model.
 
 5. A model's score is the score of its best hypothesis. **The highest score wins.**
    The gap between first and second (the **margin**) says how sure we are.
@@ -732,6 +745,7 @@ separate those; they compete on score alone.
 | `CAD_DIR` | `Data/Input` | directory scanned for library `.ply` files |
 | `PPF_ENABLE` | `1` | `0`: classification off, always use `MESH_PATH` |
 | `PPF_TAU` | `0.008` | verification radius in metres, i.e. sensor noise |
+| `PPF_NORMAL_RADIUS` | `0.015` | radius in metres of the plane fit behind each scene normal |
 | `PPF_MIN_MARGIN` / `PPF_STRICT` | `0.0` / `0` | ambiguity threshold / refuse when ambiguous |
 | `EST_REFINE_ITER` | `5` | FoundationPose refinement iterations |
 | `ZFAR` | `3.0` | depth beyond this many metres is discarded |
