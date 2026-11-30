@@ -197,7 +197,7 @@ Boyutlar dosyalardan okundu (eksen hizalı kutu, mm):
 | dosya | kaynak | köşe | üçgen | boyut (mm) | not |
 |---|---|---:|---:|---|---|
 | `test_objv2_ear.ply` | FreeCAD | 8 | 12 | 250 × 8 × 99 | ince plaka (kulak) |
-| `test_objv2_base.ply` | FreeCAD | 8 | 12 | 249 × 8 × 256 | ince plaka (taban) |
+| `test_objv2_base.ply` | FreeCAD | 8 | 12 | 220 × 220 × 5.5 | ince plaka (taban) |
 | `test_objv2.ply` | FreeCAD | 24 | 44 | 256 × 250 × 108 | taban + kulak birleşik |
 | `test_objv3.ply` | FreeCAD | 24 | 44 | 256 × 250 × 108 | `test_objv2` ile aynı dış boyut |
 | `test_objv1_base.ply` | FreeCAD | 40 | 76 | 180 × 4 × 100 | ince plaka |
@@ -429,8 +429,16 @@ azalır, gürültü artar. Yani çözülmesi gereken bir ölçek belirsizliği y
 
 ### 8.2 Hazırlık (offline): CAD → model bulutu
 
-Her CAD bir kez işlenir (`build_ppf_library.py`, `.npz` yoksa sunucu açılışta da
-yapar):
+Her CAD bir kez işlenir (`build_ppf_library.py`; `.npz` yoksa ya da sınıflandırıcının
+eski bir sürümüyle yazılmışsa sunucu açılışta da yapar).
+
+> **Bir `.ply` değişince kütüphane yeniden kurulmalı.** Sunucu CAD dosyasının
+> değiştiğini fark etmez. `build_ppf_library.py` tekrar çalıştırılana kadar `.npz`
+> içindeki eski şekle göre sınıflandırır. `test_objv2_base.ply` 220×220×5.5 mm olarak
+> yeniden dışa aktarıldığında kütüphanede hâlâ 249×256×8 mm duruyordu; taban ile kulak
+> bu yüzden karışıyordu.
+
+Adımlar:
 
 1. Mesh yüklenir, mm → m ölçeklenir.
 2. Yüzeyden **alanla orantılı 60 000 rastgele nokta** örneklenir. Her nokta, üzerine
@@ -576,7 +584,7 @@ küçük bir modelden fazla oy toplar. Bu yüzden her aday model için:
 
 1. Yukarıdaki **12 poz hipotezi** alınır.
 2. Her biri **ICP** (Iterative Closest Point, 50 iterasyon) ile birkaç milimetre
-   düzeltilir. ICP iyi bir başlangıç pozu ister, onu PPF veriyor. Ayrıca PPF'nin
+   düzeltilir (oylama gibi ICP de ~600 noktalık bulutu kullanır). ICP iyi bir başlangıç pozu ister, onu PPF veriyor. Ayrıca PPF'nin
    12°'lik açı kutuları pozda küçük bir hata bırakıyor, ICP onu kapatıyor.
 3. Model bu pozda sahneye yerleştirilir. Kameradan **görülemeyecek** noktalar
    atılır: kameraya sırtını dönen yüzler ve modelin kendi kendini örttüğü kısımlar.
@@ -966,6 +974,7 @@ parametreler: [readme_perception.md](readme_perception.md).
 | 5 | sunucu | maske | 720×1280 bool | – | piksel |
 | 6 | sunucu | sahne bulutu | N×6, N ≤ 2000 | m | kamera |
 | 7 | sunucu (offline) | model bulutu | ~600×6 her CAD için | m | CAD'in kendi çerçevesi |
+| 7b | sunucu (offline) | doğrulama bulutu (yalnızca skor için) | 3 mm aralıklı, ~1 000–24 000×6 | m | CAD'in kendi çerçevesi |
 | 8 | sunucu | PPF sonucu | isim + skor tablosu | skor 0–1 | – |
 | 9 | sunucu | poz `T` | 4×4 | m | kamera (CAD → kamera) |
 | 10 | sunucu → laptop | JSON + dosyalar | `pose` 4×4, `t` (pem) | **m** (JSON) / **mm** (pem) | kamera |
@@ -981,7 +990,7 @@ parametreler: [readme_perception.md](readme_perception.md).
 |---|---|---|
 | Sunucu açılışı: FoundationPose ağları + PPF eğitimi + SAM2 | PPF model başına ~1–2 s | bir kez |
 | Tıklama | operatöre bağlı | `click` gönderilirse yok |
-| Nokta bulutu + PPF sınıflandırma | ~1.4 s (13 model) | ölçüldü |
+| Nokta bulutu + PPF sınıflandırma | ~1.5–2.5 s (13 model): plaka karesinde 1.6 s, dirsek karesinde 2.2 s | ölçüldü (süreç içinde). 15 mm normaller ve sık doğrulama bulutundan önce 0.7 s / 1.8 s idi |
 | └ bunun içinde `match` (oylama), model başına | ~0.07 s | ölçüldü (CPU, test karesi) |
 | └ geri kalanı: 12 hipotez × ICP + skor, her aday model için | baskın kısım | ayrıca ölçülmedi |
 | FoundationPose `register()` | cevapta `elapsed_sec` | ayrıca ölçülmedi |

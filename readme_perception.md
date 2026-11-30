@@ -60,6 +60,7 @@ Preparation (offline, once per new part) is a separate job:
 
 ```
  FreeCAD → .ply (triangle mesh) ─▶ sample points on the surface ─▶ ~600×6 model cloud
+                                                                   + dense 3 mm cloud for scoring
                                                                    (Data/ppf_library.npz)
 ```
 
@@ -182,7 +183,11 @@ at the camera are there, not the bottom or the back (an *occluded view*).
 For PPF to compare anything, every CAD model also needs a point cloud. This is done
 once, when a part is added to the library, not in the live path
 (`build_ppf_library.py`; the server also does it at startup if the `.npz` is
-missing).
+missing or was written by an older version of the classifier).
+
+> **Rebuild after editing a `.ply`.** The server does not notice that a CAD file
+> changed. It keeps classifying against the shape stored in the `.npz` until
+> `build_ppf_library.py` is run again.
 
 **What is in a PLY file?** The `.ply` exported from FreeCAD is a **triangle mesh**:
 vertices, plus which three vertices form each triangle (faces). It is not a point
@@ -282,7 +287,7 @@ object in the scene. So for each candidate model:
 
 1. Take the **12 highest-voted pose hypotheses**.
 2. Refine each with **50 iterations of ICP** (to remove the error left by PPF's 12°
-   angle quantization).
+   angle quantization). ICP uses the ~600-point cloud, like the voting.
 3. Place the model in the scene at that pose and keep only the points **visible**
    from the camera (back-facing surfaces and self-occluded parts are dropped).
 4. Compute a two-sided score with `τ = 8 mm` (sensor noise):
@@ -584,7 +589,8 @@ step 2.
 **Where does the CAD point cloud come from? Isn't a PLY already a point cloud?**
 No. A PLY is a triangle mesh, and our parts have only a handful of vertices (a box
 has 8). 60 000 points are sampled on the surface by area and thinned to ~600; each
-point takes the normal of its triangle. See Preparation.
+point takes the normal of its triangle. A second, dense cloud (one point every
+3 mm) is sampled the same way and used only to score candidates. See Preparation.
 
 **What is the "2500×4 feature matrix"?**
 There is no such matrix; I explained it wrongly in the meeting. The 4 numbers
@@ -628,8 +634,10 @@ All in the camera frame (`camera_color_optical_frame`). Conversion to the robot
 base happens downstream, not on the server.
 
 **How long does it take?**
-- Classification (steps 2 + 3): ~1.4 s with a 13-model library; reported in the
-  reply as `elapsed_sec`.
+- Classification (steps 2 + 3): roughly 1.5–2.5 s with a 13-model library (1.6 s
+  on the plate frame, 2.2 s on the elbow frame, measured in-process); reported in
+  the reply as `elapsed_sec`. It was 0.7 s and 1.8 s before the 15 mm normals and
+  the dense verification cloud.
 - Detector training at startup: ~1–2 s per model.
 - The whole chain (SAM2 + PPF + FoundationPose): under 10 s by observation, **not
   measured step by step.** The old SAM-6D pipeline took 1–1.5 minutes.
@@ -675,7 +683,8 @@ edges; marking targets with a laser pointer; the journal target by the new year.
 ```bash
 docker/run_container_blackwell.sh          # X11 forwarded, workspace bind-mounted
 
-# once per new part (fp_server does this automatically if the .npz is missing)
+# once per new part, and again after editing a .ply (fp_server only does this
+# automatically if the .npz is missing or in an older format)
 python scripts/build_ppf_library.py        # Data/Input/*.ply -> Data/ppf_library.npz
 python scripts/ppf_selftest.py --views 3   # test the library on synthetic views
 
@@ -853,7 +862,8 @@ is the only reliable check.
 | size filter rejected every model | bad depth, or the mask leaked onto the background. The filter is then ignored, so the table is still readable. |
 | the right part scores near zero against itself (self-test) | that model may need a finer sampling step. `ppf_selftest.py` prints the `--add --sampling-step` command; re-run the self-test to confirm it helped, because it often does not. On the curved parts (`C1`, `R2`, `RR1`, `E2`, `S3`, `SP3`) the real cause was ICP polish sliding correct poses away, now fixed by also scoring the unpolished pose. |
 | `assembly_mesh` loses to `test_objv2_base` / `test_objv2_ear` | an assembly contains its parts' surfaces, so a view showing mostly one part is explained by that part alone. Expected from one view. |
-| two parts keep swapping, small margin | they really are similar from one view (`plate` ↔ `vplate`). Raise `PPF_MIN_MARGIN`. |
+| two parts keep swapping, small margin | first check the library is not older than the `.ply` files (a re-exported part is not picked up until `build_ppf_library.py` is run again; this is what confused `test_objv2_base` and `test_objv2_ear`). Otherwise they really are similar from one view (`plate` ↔ `vplate`). Raise `PPF_MIN_MARGIN`. |
+| startup log says the `.npz` is a "format-1 PPF library" | it was written before the dense verification clouds. The server rebuilds it from `CAD_DIR` on its own; nothing to do. |
 | one model never wins anywhere | check its printed extents; almost always an export-unit slip |
 | box in `vis_pose.png` is the right shape in the wrong place | classification right, pose wrong |
 | box in `vis_pose.png` is the wrong shape | classification wrong; check `classification.scores` |
@@ -866,8 +876,16 @@ is the only reliable check.
 - `test_objv2` and `test_objv3` have identical bounding boxes, so the size filter
   cannot help. They separate cleanly on score (~0.8 vs ~0.05).
 - The self-test is synthetic and uses exact CAD normals; real depth is noisier.
-  Read self-test accuracy as an upper bound.
-- Evaluation on real data currently rests on **a single frame** (`test_objv2_ear`,
-  margin 0.438). That is not an evaluation.
+  Read self-test accuracy as an upper bound. Its views are drawn from each model's
+  dense cloud with hidden points removed; it currently scores 37/39 (one `SP3`
+  view, and one view of `test_objv2_base` seen 88° edge-on).
+- A face tilted more than about 70° away from the camera loses coverage in the
+  score, because the visibility test makes it hide its own far edge.
+- Evaluation on real data currently rests on **two frames**. `test_objv2_ear`
+  classified with margin 0.438. On the base plate with the `E2` elbow standing on
+  it, base vs ear went from a coin flip (margin 0.001) to a base win by 0.19–0.30
+  after the 15 mm normals and the dense verification cloud; `E2` itself is still
+  fragile on that frame (margin 0.04 with the original mask). That is not an
+  evaluation.
 - Live tracking: see [Notes and limits](#notes-and-limits) (no registration on the
   8 GB laptop, the fit check on flat parts, tracking accuracy not yet measured).

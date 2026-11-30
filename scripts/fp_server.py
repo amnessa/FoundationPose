@@ -406,7 +406,9 @@ def use_cad(path):
 
 
 def load_ppf_library():
-    """The CAD library, rebuilt from CAD_DIR if the .npz is missing or stale.
+    """The CAD library, rebuilt from CAD_DIR if the .npz is missing or in an old format.
+
+    A .ply edited after the .npz was written is NOT detected; rebuild by hand.
 
     Auto-building on a missing .npz is deliberate: the alternative is a server that
     starts fine and then fails on the first live trigger because nobody ran the

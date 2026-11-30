@@ -62,6 +62,24 @@ small ones and destroys the one property the score is supposed to have —
 comparability across the library. This was measured: switching `tau` from
 model-relative to absolute moved the self-test from 65 % to 85 %.
 
+## Scene normals: a metric radius, not the nearest pixels
+
+PPF keys are built from surface normals, so the scene normals decide whether the
+voting finds anything. Each one is a plane fit to every depth point within
+**15 mm** (`PPF_NORMAL_RADIUS`) of the point, computed in `estimate_normals`.
+
+It used to be a fit to the 12 nearest pixels. At 0.8 m a pixel is under 1 mm wide
+and depth is quantised to 1 mm, so a dozen neighbouring pixels see either a flat
+terrace or one quantisation step, and the fit measures that staircase. On a real
+steel plate those normals were a median 20° off the plate's plane, and 76 % of
+them fell outside their 12° PPF angle bin. With the 15 mm radius the median is
+10° and 41 % fall outside.
+
+Larger is not simply better. At 20 mm the fit starts smoothing across the creases
+of the finer parts: on rendered depth `SP3`'s margin fell from 0.47 to 0.14.
+Cleaner normals also produce more PPF matches to process, so classification got
+slower (0.7 s → 1.3 s on the plate frame).
+
 ## The extent pre-filter, and why its upper bound is tight
 
 Before any matching, models whose diameter is incompatible with the segment's are
@@ -98,8 +116,14 @@ python scripts/build_ppf_library.py                      # scan CAD_DIR -> Data/
 python scripts/build_ppf_library.py --add new_part.ply   # add one model
 ```
 
-`fp_server` builds the library automatically if the `.npz` is missing, so this is
-only needed to add or re-tune a model without a restart.
+`fp_server` builds the library automatically if the `.npz` is missing or was
+written by an older version of the classifier (the file carries a format number;
+the dense verification clouds made it format 2). So this is only needed to add or
+re-tune a model without a restart, **and after editing a `.ply`**: the server does
+not notice that a CAD file changed, and keeps classifying against the old shape
+until the library is rebuilt. That happened here — `test_objv2_base.ply` was
+re-exported at 220×220×5.5 mm while the library still held 249×256×8 mm, and base
+and ear were confused until the rebuild.
 
 **What the `.npz` contains** — the name "hash table" is the obvious guess and it is
 wrong. OpenCV's `PPF3DDetector` exposes only `trainModel` and `match`; the trained
@@ -146,7 +170,18 @@ python scripts/ppf_selftest.py --views 3
 ```
 
 Renders synthetic partial views of every model and classifies each against the
-whole library. Two things to read off it:
+whole library. Each view is drawn from the model's **dense** cloud, with the points
+a camera could not see removed (back-facing, or hidden behind another part of the
+same model — the same visibility test the classifier scores with). It used to be
+drawn from the 600-point cloud PPF is trained on, which made the scene the very
+points in the hashtable and hid the score's bias against large models.
+
+The current library scores **37/39**. The two misses are one `SP3` view (PPF does
+not find its pose; `SP3` scores poorly against itself in all three views) and one
+`test_objv2_base` view in which the plate is seen 88° edge-on. Numbers from before
+this change (also 37/39, with different misses) are not comparable.
+
+Two things to read off it:
 
 - **A low diagonal** (a model failing against *itself*) means that part needs a
   finer per-model sampling step — the script prints the exact `--add` command.
@@ -157,10 +192,19 @@ whole library. Two things to read off it:
   near-indistinguishable, and the classifier says so.
 
 Treat the number as an **upper bound** — synthetic views carry exact CAD normals,
-real depth does not, and PPF is built entirely out of normals. The one real frame
-tested classifies correctly (`test_objv2_ear`, margin 0.438), but one frame is not
-an evaluation. Collect real masks and run `/classify` against them before trusting
-any threshold.
+real depth does not, and PPF is built entirely out of normals. A closer stand-in
+for real depth is a rendered depth image with sensor-like noise run through the
+whole scene pipeline; on 13 models × 3 such views the classifier got 39/39, and
+the score at the true pose was 0.97–1.00 for every model.
+
+Real data is still thin: **two frames.** The first (`test_objv2_ear`, margin
+0.438) classified correctly. On the second — the base plate with the `E2` elbow
+standing on it — base against ear was a coin flip (margin 0.001, and the wrong
+answer with the stale library above); with the radius normals and the dense
+verification cloud the base wins by 0.19–0.30 depending on the mask. `E2` on that
+same frame is still fragile: it wins by 0.04 with the original mask and loses with
+others. Two frames are not an evaluation. Collect real masks and run `/classify`
+against them before trusting any threshold.
 
 ## Handling ambiguity
 
@@ -207,7 +251,7 @@ A reply without `object_name` still parses, so an older server keeps working.
 
 | endpoint | purpose |
 |---|---|
-| `POST /classify` | classification only, no GPU pose. **Use this during bring-up** — ~1.4 s and returns the whole score table. |
+| `POST /classify` | classification only, no GPU pose. **Use this during bring-up** — about 2 s and returns the whole score table. |
 | `POST /predict_pose` | the full pipeline: mask → classify → register → pose |
 | `POST /add_model` | index a new `.ply` into the live library and persist it |
 | `GET /health` | what is loaded, and what is in the library |
@@ -234,4 +278,12 @@ A reply without `object_name` still parses, so an older server keeps working.
   0.04 default. `ppf_selftest.py` finds them.
 - `test_objv2` and `test_objv3` have identical bounding boxes, so the extent
   pre-filter cannot help; they separate on score alone (~0.8 vs ~0.05, cleanly).
-- Classification adds ~1.4 s to a trigger on a 13-model library.
+- Classification adds roughly 1.5–2.5 s to a trigger on a 13-model library: 1.6 s
+  on the plate frame and 2.2 s on the elbow frame, measured in-process. It was
+  0.7 s and 1.8 s before the radius normals (+0.6 s on the plate) and the dense
+  verification cloud (+0.35 to +0.5 s).
+- A face tilted more than about 70° away from the camera loses coverage: the
+  visibility test's coarse z-buffer makes such a face hide its own far edge. A
+  slope-aware tolerance fixes plates but lets hidden pipe walls through, and was
+  worse overall on rendered depth, so the limit stays.
+- A changed `.ply` is not detected. Rebuild the library after re-exporting a part.
