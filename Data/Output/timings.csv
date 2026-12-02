@@ -6676,3 +6676,448 @@ timestamp,request_id,endpoint,status,object_name,stage,cad,seconds,detail
 2026-11-03T15:59:44,156,/predict_pose,success,E2,FoundationPose register,,1.2556,5 refine iters
 2026-11-03T15:59:44,156,/predict_pose,success,E2,overlay + artifacts,,0.1041,
 2026-11-03T15:59:44,156,/predict_pose,success,E2,TOTAL,,4.1881,
+2026-12-02T13:18:34,1,startup,success,,load FoundationPose (scorer + refiner),,0.5750,
+2026-12-02T13:18:34,1,startup,success,,load PPF library,,18.2980,
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,270circle,1.1338,574 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,C1,0.6314,558 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,E2,0.8202,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,R2,0.7494,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,RR1,0.5028,592 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,S3,0.8353,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,SP3,0.5270,554 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,assembly_mesh,1.5942,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,plate,1.7910,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,smallplate,2.3753,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,test_objv2_base,2.8017,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,test_objv2_ear,1.3951,600 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,ppf: train detector,vplate,3.0444,560 model pts (included above)
+2026-12-02T13:18:34,1,startup,success,,load SAM2,,0.7656,
+2026-12-02T13:18:34,1,startup,success,,TOTAL,,19.6386,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,receive + decode frame,,1.0734,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,segmentation (SAM2),,2.3460,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,mask -> scene point cloud,,0.1402,2000 pts
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: scene prep + extent filter,,0.0525,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_base,1.6394,match=1.426s verify=0.213s score=0.929
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,assembly_mesh,2.2244,match=1.901s verify=0.324s score=0.543
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_ear,1.3157,match=1.113s verify=0.203s score=0.514
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 246mm exceeds CAD 158mm by 56%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 246mm exceeds CAD 118mm by 110%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 246mm exceeds CAD 139mm by 78%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 246mm exceeds CAD 206mm by 20%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 246mm exceeds CAD 128mm by 92%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 246mm exceeds CAD 111mm by 123%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 246mm exceeds CAD 202mm by 22%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 246mm exceeds CAD 180mm by 37%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 246mm exceeds CAD 112mm by 120%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 246mm exceeds CAD 176mm by 40%
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,wait for GPU (tracking),,0.0001,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,CAD load / switch,,0.0132,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,FoundationPose register,,2.3001,5 refine iters
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,overlay + artifacts,,0.1144,
+2026-12-02T13:21:04,2,/predict_pose,success,test_objv2_base,TOTAL,,11.2268,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,receive + decode frame,,1.0750,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,segmentation (SAM2),,0.0567,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,mask -> scene point cloud,,0.0914,2000 pts
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: scene prep + extent filter,,0.0516,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,SP3,0.2720,match=0.097s verify=0.175s score=0.594
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,test_objv2_ear,0.2359,match=0.061s verify=0.175s score=0.206
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,assembly_mesh,0.4273,match=0.079s verify=0.349s score=0.158
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,R2,0.3233,match=0.080s verify=0.243s score=0.129
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,test_objv2_base,0.3105,match=0.057s verify=0.254s score=0.123
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 220mm exceeds CAD 158mm by 39%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 220mm exceeds CAD 118mm by 87%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 220mm exceeds CAD 139mm by 58%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 220mm exceeds CAD 128mm by 72%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 220mm exceeds CAD 111mm by 99%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 220mm exceeds CAD 180mm by 22%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 220mm exceeds CAD 112mm by 96%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 220mm exceeds CAD 176mm by 25%
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,wait for GPU (tracking),,0.0001,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,CAD load / switch,,0.2468,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,FoundationPose register,,1.2852,5 refine iters
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,overlay + artifacts,,0.1123,
+2026-12-02T13:22:16,3,/predict_pose,success,SP3,TOTAL,,4.4942,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,receive + decode frame,,1.0727,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,segmentation (SAM2),,0.0490,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,mask -> scene point cloud,,0.0975,2000 pts
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: scene prep + extent filter,,0.0558,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,R2,0.4327,match=0.206s verify=0.227s score=0.801
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,test_objv2_ear,0.2418,match=0.084s verify=0.157s score=0.248
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,SP3,0.3020,match=0.117s verify=0.185s score=0.176
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,test_objv2_base,0.3370,match=0.081s verify=0.256s score=0.113
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,assembly_mesh,0.4888,match=0.115s verify=0.374s score=0.058
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 215mm exceeds CAD 158mm by 36%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 215mm exceeds CAD 118mm by 82%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 215mm exceeds CAD 139mm by 55%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 215mm exceeds CAD 128mm by 68%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 215mm exceeds CAD 111mm by 94%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 215mm exceeds CAD 180mm by 19%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 215mm exceeds CAD 112mm by 92%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 215mm exceeds CAD 176mm by 22%
+2026-12-02T14:57:00,4,/predict_pose,success,R2,wait for GPU (tracking),,0.0001,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,CAD load / switch,,0.0270,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,FoundationPose register,,1.2625,5 refine iters
+2026-12-02T14:57:00,4,/predict_pose,success,R2,overlay + artifacts,,0.0956,
+2026-12-02T14:57:00,4,/predict_pose,success,R2,TOTAL,,4.4680,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,receive + decode frame,,1.0186,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,segmentation (SAM2),,0.0462,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,mask -> scene point cloud,,0.0673,1044 pts
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: scene prep + extent filter,,0.0394,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,smallplate,0.2024,match=0.095s verify=0.108s score=0.221
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,RR1,0.1954,match=0.072s verify=0.123s score=0.196
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,C1,0.1961,match=0.064s verify=0.133s score=0.168
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,vplate,0.2496,match=0.113s verify=0.137s score=0.152
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,plate,0.1707,match=0.056s verify=0.115s score=0.137
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,E2,0.2631,match=0.076s verify=0.187s score=0.125
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,S3,0.2024,match=0.082s verify=0.120s score=0.115
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,270circle,0.2501,match=0.110s verify=0.140s score=0.110
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,R2,0.2607,match=0.049s verify=0.212s score=0.088
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,SP3,0.2463,match=0.095s verify=0.151s score=0.085
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,test_objv2_ear,0.1993,match=0.041s verify=0.158s score=0.075
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,test_objv2_base,0.2173,match=0.029s verify=0.188s score=0.037
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,ppf: match + verify,assembly_mesh,0.3186,match=0.037s verify=0.281s score=0.024
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,wait for GPU (tracking),,0.0001,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,CAD load / switch,,0.0121,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,FoundationPose register,,1.2594,5 refine iters
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,overlay + artifacts,,0.0999,
+2026-12-02T14:57:44,5,/predict_pose,success,smallplate,TOTAL,,5.5214,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,receive + decode frame,,1.0149,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,mask -> scene point cloud,,0.0781,1995 pts
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: scene prep + extent filter,,0.0544,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,vplate,0.3644,match=0.214s verify=0.150s score=0.220
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,test_objv2_ear,0.3117,match=0.130s verify=0.182s score=0.144
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,plate,0.2814,match=0.140s verify=0.141s score=0.142
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,E2,0.2767,match=0.092s verify=0.184s score=0.123
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,R2,0.3174,match=0.092s verify=0.225s score=0.105
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,270circle,0.2653,match=0.106s verify=0.159s score=0.087
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,test_objv2_base,0.3752,match=0.123s verify=0.252s score=0.075
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,SP3,0.3235,match=0.148s verify=0.175s score=0.074
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,RR1,0.2387,match=0.084s verify=0.155s score=0.063
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 141mm exceeds CAD 118mm by 20%
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 141mm exceeds CAD 111mm by 27%
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 141mm is only 39% of CAD 357mm
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 141mm exceeds CAD 112mm by 26%
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,wait for GPU (tracking),,0.0001,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,CAD load / switch,,0.0136,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,FoundationPose register,,1.2709,5 refine iters
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,overlay + artifacts,,0.1079,
+2026-12-02T14:57:51,6,/predict_pose,success,vplate,TOTAL,,5.3031,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,receive + decode frame,,1.0396,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,mask -> scene point cloud,,0.0753,1997 pts
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: scene prep + extent filter,,0.0585,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,vplate,0.3091,match=0.144s verify=0.165s score=0.232
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,plate,0.2547,match=0.088s verify=0.167s score=0.198
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,SP3,0.3243,match=0.115s verify=0.209s score=0.115
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,test_objv2_ear,0.2401,match=0.077s verify=0.163s score=0.113
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,E2,0.2450,match=0.080s verify=0.165s score=0.109
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,R2,0.3000,match=0.076s verify=0.224s score=0.068
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,270circle,0.2252,match=0.086s verify=0.139s score=0.058
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,RR1,0.2006,match=0.069s verify=0.132s score=0.031
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 139mm exceeds CAD 118mm by 19%
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 139mm exceeds CAD 111mm by 26%
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 139mm is only 39% of CAD 357mm
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 139mm exceeds CAD 112mm by 25%
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 139mm is only 45% of CAD 311mm
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,wait for GPU (tracking),,0.0001,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,CAD load / switch,,0.0000,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,FoundationPose register,,1.2553,5 refine iters
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,overlay + artifacts,,0.1004,
+2026-12-02T14:57:56,7,/predict_pose,success,vplate,TOTAL,,4.6385,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,receive + decode frame,,1.0729,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,mask -> scene point cloud,,0.0641,331 pts
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: scene prep + extent filter,,0.0035,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_ear,0.1676,match=0.009s verify=0.159s score=0.085
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,assembly_mesh,0.3031,match=0.009s verify=0.294s score=0.045
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_base,0.2173,match=0.006s verify=0.211s score=0.044
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 304mm exceeds CAD 158mm by 92%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 304mm exceeds CAD 118mm by 158%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 304mm exceeds CAD 139mm by 119%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 304mm exceeds CAD 206mm by 47%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 304mm exceeds CAD 128mm by 137%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 304mm exceeds CAD 111mm by 175%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 304mm exceeds CAD 202mm by 50%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 304mm exceeds CAD 180mm by 68%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 304mm exceeds CAD 112mm by 171%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 304mm exceeds CAD 176mm by 73%
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,wait for GPU (tracking),,0.0001,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,CAD load / switch,,0.0018,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,FoundationPose register,,1.2596,5 refine iters
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,overlay + artifacts,,0.0997,
+2026-12-02T14:58:02,8,/predict_pose,success,test_objv2_ear,TOTAL,,3.2000,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,receive + decode frame,,1.1024,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,segmentation (SAM2),,0.0442,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,mask -> scene point cloud,,0.0750,2000 pts
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: scene prep + extent filter,,0.0501,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,S3,0.3086,match=0.159s verify=0.150s score=0.707
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,smallplate,0.2622,match=0.095s verify=0.168s score=0.473
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,C1,0.2569,match=0.094s verify=0.163s score=0.370
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,vplate,0.2769,match=0.125s verify=0.152s score=0.246
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,RR1,0.2240,match=0.086s verify=0.138s score=0.228
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,plate,0.1998,match=0.070s verify=0.130s score=0.174
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,270circle,0.2295,match=0.099s verify=0.131s score=0.157
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,E2,0.2891,match=0.092s verify=0.197s score=0.148
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,SP3,0.2848,match=0.113s verify=0.172s score=0.064
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 92mm is only 45% of CAD 206mm
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 92mm is only 26% of CAD 357mm
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 92mm is only 30% of CAD 311mm
+2026-12-02T14:58:05,9,/predict_pose,success,S3,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 92mm is only 34% of CAD 269mm
+2026-12-02T14:58:05,9,/predict_pose,success,S3,wait for GPU (tracking),,0.0001,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,CAD load / switch,,0.0312,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,FoundationPose register,,1.2560,5 refine iters
+2026-12-02T14:58:05,9,/predict_pose,success,S3,overlay + artifacts,,0.1071,
+2026-12-02T14:58:05,9,/predict_pose,success,S3,TOTAL,,5.0039,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,receive + decode frame,,0.9767,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,mask -> scene point cloud,,0.0720,1955 pts
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: scene prep + extent filter,,0.0542,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,vplate,0.4000,match=0.231s verify=0.170s score=0.226
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,plate,0.3014,match=0.148s verify=0.153s score=0.220
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,test_objv2_ear,0.2980,match=0.138s verify=0.160s score=0.158
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,270circle,0.2447,match=0.105s verify=0.140s score=0.150
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,E2,0.2544,match=0.092s verify=0.162s score=0.134
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,R2,0.3222,match=0.092s verify=0.230s score=0.108
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,SP3,0.3167,match=0.146s verify=0.171s score=0.097
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,test_objv2_base,0.4090,match=0.133s verify=0.276s score=0.079
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,RR1,0.2339,match=0.086s verify=0.148s score=0.079
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 145mm exceeds CAD 118mm by 24%
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 145mm exceeds CAD 111mm by 31%
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 145mm is only 41% of CAD 357mm
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 145mm exceeds CAD 112mm by 30%
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,wait for GPU (tracking),,0.0001,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,CAD load / switch,,0.0018,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,FoundationPose register,,1.2571,5 refine iters
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,overlay + artifacts,,0.1036,
+2026-12-02T14:58:10,10,/predict_pose,success,vplate,TOTAL,,5.2562,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,receive + decode frame,,1.0221,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,mask -> scene point cloud,,0.0831,2000 pts
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: scene prep + extent filter,,0.0571,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,plate,0.6717,match=0.538s verify=0.134s score=0.839
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,vplate,0.9721,match=0.824s verify=0.148s score=0.676
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,test_objv2_ear,0.6677,match=0.503s verify=0.165s score=0.552
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,test_objv2_base,0.7164,match=0.482s verify=0.234s score=0.316
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,SP3,0.5175,match=0.387s verify=0.131s score=0.291
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,R2,0.3977,match=0.170s verify=0.228s score=0.237
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,E2,0.2862,match=0.140s verify=0.146s score=0.212
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,270circle,0.2898,match=0.153s verify=0.137s score=0.105
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 155mm exceeds CAD 118mm by 32%
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 155mm exceeds CAD 128mm by 21%
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 155mm exceeds CAD 111mm by 40%
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 155mm is only 43% of CAD 357mm
+2026-12-02T14:58:16,11,/predict_pose,success,plate,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 155mm exceeds CAD 112mm by 39%
+2026-12-02T14:58:16,11,/predict_pose,success,plate,wait for GPU (tracking),,0.0001,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,CAD load / switch,,0.0050,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,FoundationPose register,,1.2533,5 refine iters
+2026-12-02T14:58:16,11,/predict_pose,success,plate,overlay + artifacts,,0.1010,
+2026-12-02T14:58:16,11,/predict_pose,success,plate,TOTAL,,7.0511,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,receive + decode frame,,1.1113,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,segmentation (SAM2),,0.0458,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,mask -> scene point cloud,,0.1401,2000 pts
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: scene prep + extent filter,,0.0509,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_base,1.0712,match=0.857s verify=0.214s score=0.899
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,assembly_mesh,1.5035,match=1.172s verify=0.331s score=0.605
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_ear,0.8246,match=0.656s verify=0.168s score=0.498
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 249mm exceeds CAD 158mm by 58%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 249mm exceeds CAD 118mm by 111%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 249mm exceeds CAD 139mm by 79%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 249mm exceeds CAD 206mm by 21%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 249mm exceeds CAD 128mm by 94%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 249mm exceeds CAD 111mm by 125%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 249mm exceeds CAD 202mm by 23%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 249mm exceeds CAD 180mm by 38%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 249mm exceeds CAD 112mm by 122%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 249mm exceeds CAD 176mm by 42%
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,wait for GPU (tracking),,0.0001,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,CAD load / switch,,0.0022,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,FoundationPose register,,1.2441,5 refine iters
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,overlay + artifacts,,0.1059,
+2026-12-02T15:30:46,12,/predict_pose,success,test_objv2_base,TOTAL,,6.1054,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,receive + decode frame,,1.1220,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,segmentation (SAM2),,0.0461,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,mask -> scene point cloud,,0.0797,2000 pts
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: scene prep + extent filter,,0.0506,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,E2,0.3650,match=0.188s verify=0.177s score=0.634
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,RR1,0.2565,match=0.103s verify=0.154s score=0.457
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,S3,0.2462,match=0.107s verify=0.139s score=0.411
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,C1,0.2403,match=0.091s verify=0.149s score=0.376
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,smallplate,0.2456,match=0.084s verify=0.162s score=0.335
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,vplate,0.2794,match=0.124s verify=0.156s score=0.287
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,R2,0.3882,match=0.133s verify=0.255s score=0.256
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,plate,0.2480,match=0.074s verify=0.174s score=0.212
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,SP3,0.3268,match=0.119s verify=0.207s score=0.157
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,270circle,0.2663,match=0.115s verify=0.151s score=0.126
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 116mm is only 32% of CAD 357mm
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 116mm is only 37% of CAD 311mm
+2026-12-02T15:31:56,13,/predict_pose,success,E2,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 116mm is only 43% of CAD 269mm
+2026-12-02T15:31:56,13,/predict_pose,success,E2,wait for GPU (tracking),,0.0001,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,CAD load / switch,,0.0328,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,FoundationPose register,,1.2552,5 refine iters
+2026-12-02T15:31:56,13,/predict_pose,success,E2,overlay + artifacts,,0.1013,
+2026-12-02T15:31:56,13,/predict_pose,success,E2,TOTAL,,5.5563,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,receive + decode frame,,1.1348,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,mask -> scene point cloud,,0.0917,1208 pts
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: scene prep + extent filter,,0.0522,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,assembly_mesh,0.9435,match=0.637s verify=0.306s score=0.355
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 388mm exceeds CAD 158mm by 146%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 388mm exceeds CAD 118mm by 230%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 388mm exceeds CAD 139mm by 180%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 388mm exceeds CAD 206mm by 89%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 388mm exceeds CAD 128mm by 203%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 388mm exceeds CAD 111mm by 251%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 388mm exceeds CAD 202mm by 92%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 388mm exceeds CAD 180mm by 115%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 388mm exceeds CAD 112mm by 247%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 388mm exceeds CAD 311mm by 25%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 388mm exceeds CAD 269mm by 44%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 388mm exceeds CAD 176mm by 121%
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,CAD load / switch,,0.0133,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,FoundationPose register,,1.2533,5 refine iters
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,overlay + artifacts,,0.1045,
+2026-12-02T15:32:09,14,/predict_pose,success,assembly_mesh,TOTAL,,3.6044,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,receive + decode frame,,1.1903,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,mask -> scene point cloud,,0.0986,1852 pts
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: scene prep + extent filter,,0.0503,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_ear,0.7299,match=0.560s verify=0.169s score=0.577
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_base,0.8921,match=0.655s verify=0.237s score=0.325
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,assembly_mesh,1.2452,match=0.887s verify=0.358s score=0.238
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 308mm exceeds CAD 158mm by 95%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 308mm exceeds CAD 118mm by 162%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 308mm exceeds CAD 139mm by 122%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 308mm exceeds CAD 206mm by 50%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 308mm exceeds CAD 128mm by 141%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 308mm exceeds CAD 111mm by 179%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 308mm exceeds CAD 202mm by 52%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 308mm exceeds CAD 180mm by 71%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 308mm exceeds CAD 112mm by 176%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 308mm exceeds CAD 176mm by 76%
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,CAD load / switch,,0.0018,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,FoundationPose register,,1.2529,5 refine iters
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,overlay + artifacts,,0.1043,
+2026-12-02T15:32:13,15,/predict_pose,success,test_objv2_ear,TOTAL,,5.5766,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,receive + decode frame,,1.0541,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,mask -> scene point cloud,,0.0848,930 pts
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: scene prep + extent filter,,0.0276,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,assembly_mesh,0.5481,match=0.258s verify=0.290s score=0.232
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 389mm exceeds CAD 158mm by 146%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 389mm exceeds CAD 118mm by 231%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 389mm exceeds CAD 139mm by 180%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 389mm exceeds CAD 206mm by 89%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 389mm exceeds CAD 128mm by 204%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 389mm exceeds CAD 111mm by 251%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 389mm exceeds CAD 202mm by 92%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 389mm exceeds CAD 180mm by 116%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 389mm exceeds CAD 112mm by 247%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 389mm exceeds CAD 311mm by 25%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 389mm exceeds CAD 269mm by 44%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 389mm exceeds CAD 176mm by 121%
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,CAD load / switch,,0.0018,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,FoundationPose register,,1.2564,5 refine iters
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,overlay + artifacts,,0.0981,
+2026-12-02T15:32:19,16,/predict_pose,success,assembly_mesh,TOTAL,,3.0816,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,receive + decode frame,,1.0303,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,mask -> scene point cloud,,0.0863,1050 pts
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: scene prep + extent filter,,0.0370,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_base,0.2733,match=0.042s verify=0.231s score=0.075
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,assembly_mesh,0.3523,match=0.054s verify=0.298s score=0.050
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 347mm exceeds CAD 158mm by 120%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 347mm exceeds CAD 118mm by 195%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 347mm exceeds CAD 139mm by 150%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 347mm exceeds CAD 206mm by 68%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 347mm exceeds CAD 128mm by 171%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 347mm exceeds CAD 111mm by 213%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 347mm exceeds CAD 202mm by 71%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 347mm exceeds CAD 180mm by 92%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 347mm exceeds CAD 112mm by 210%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 347mm exceeds CAD 269mm by 29%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 347mm exceeds CAD 176mm by 97%
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,CAD load / switch,,0.0019,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,FoundationPose register,,1.2515,5 refine iters
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,overlay + artifacts,,0.0957,
+2026-12-02T15:32:23,17,/predict_pose,success,test_objv2_base,TOTAL,,3.1392,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,receive + decode frame,,1.1332,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,mask -> scene point cloud,,0.0961,1997 pts
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: scene prep + extent filter,,0.0511,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_ear,0.4576,match=0.277s verify=0.181s score=0.378
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_base,0.5653,match=0.319s verify=0.246s score=0.297
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,assembly_mesh,0.7550,match=0.416s verify=0.339s score=0.216
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 264mm exceeds CAD 158mm by 68%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 264mm exceeds CAD 118mm by 125%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 264mm exceeds CAD 139mm by 91%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 264mm exceeds CAD 206mm by 28%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 264mm exceeds CAD 128mm by 107%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 264mm exceeds CAD 111mm by 139%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 264mm exceeds CAD 202mm by 31%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 264mm exceeds CAD 180mm by 47%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 264mm exceeds CAD 112mm by 136%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 264mm exceeds CAD 176mm by 51%
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,CAD load / switch,,0.0018,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,FoundationPose register,,1.2522,5 refine iters
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,overlay + artifacts,,0.0999,
+2026-12-02T15:32:27,18,/predict_pose,success,test_objv2_ear,TOTAL,,4.4251,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,receive + decode frame,,1.1146,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,mask -> scene point cloud,,0.0963,2000 pts
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: scene prep + extent filter,,0.0532,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_ear,0.6511,match=0.510s verify=0.141s score=0.574
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_base,0.8237,match=0.615s verify=0.208s score=0.433
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,assembly_mesh,1.1693,match=0.818s verify=0.351s score=0.315
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 238mm exceeds CAD 158mm by 51%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 238mm exceeds CAD 118mm by 102%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 238mm exceeds CAD 139mm by 72%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 238mm exceeds CAD 206mm by 16%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 238mm exceeds CAD 128mm by 86%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 238mm exceeds CAD 111mm by 115%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 238mm exceeds CAD 202mm by 18%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 238mm exceeds CAD 180mm by 32%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 238mm exceeds CAD 112mm by 113%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 238mm exceeds CAD 176mm by 36%
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,CAD load / switch,,0.0000,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,FoundationPose register,,1.2575,5 refine iters
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,overlay + artifacts,,0.1032,
+2026-12-02T15:32:32,19,/predict_pose,success,test_objv2_ear,TOTAL,,5.2798,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,receive + decode frame,,1.2233,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,segmentation (SAM2),,0.0458,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,mask -> scene point cloud,,0.0826,2000 pts
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: scene prep + extent filter,,0.0505,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,E2,0.3674,match=0.205s verify=0.162s score=0.684
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,RR1,0.2831,match=0.127s verify=0.156s score=0.391
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,smallplate,0.2286,match=0.101s verify=0.127s score=0.262
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,C1,0.2695,match=0.107s verify=0.163s score=0.240
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,vplate,0.3492,match=0.139s verify=0.210s score=0.234
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,R2,0.3619,match=0.132s verify=0.230s score=0.190
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,S3,0.2502,match=0.112s verify=0.139s score=0.151
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,270circle,0.3101,match=0.134s verify=0.176s score=0.125
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,plate,0.2625,match=0.075s verify=0.187s score=0.106
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,SP3,0.3613,match=0.135s verify=0.226s score=0.051
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,assembly_mesh,0.0000,rejected by extent filter: scene 109mm is only 30% of CAD 357mm
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,test_objv2_base,0.0000,rejected by extent filter: scene 109mm is only 35% of CAD 311mm
+2026-12-02T15:32:38,20,/predict_pose,success,E2,ppf: match + verify,test_objv2_ear,0.0000,rejected by extent filter: scene 109mm is only 40% of CAD 269mm
+2026-12-02T15:32:38,20,/predict_pose,success,E2,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,CAD load / switch,,0.0115,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,FoundationPose register,,1.2470,5 refine iters
+2026-12-02T15:32:38,20,/predict_pose,success,E2,overlay + artifacts,,0.1033,
+2026-12-02T15:32:38,20,/predict_pose,success,E2,TOTAL,,5.8145,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,receive + decode frame,,1.1217,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,mask -> scene point cloud,,0.0977,2000 pts
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: scene prep + extent filter,,0.0517,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_ear,0.5677,match=0.400s verify=0.168s score=0.530
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,test_objv2_base,0.7291,match=0.506s verify=0.223s score=0.489
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,assembly_mesh,1.0044,match=0.665s verify=0.339s score=0.245
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,270circle,0.0000,rejected by extent filter: scene 239mm exceeds CAD 158mm by 52%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,C1,0.0000,rejected by extent filter: scene 239mm exceeds CAD 118mm by 103%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,E2,0.0000,rejected by extent filter: scene 239mm exceeds CAD 139mm by 72%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,R2,0.0000,rejected by extent filter: scene 239mm exceeds CAD 206mm by 16%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,RR1,0.0000,rejected by extent filter: scene 239mm exceeds CAD 128mm by 87%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,S3,0.0000,rejected by extent filter: scene 239mm exceeds CAD 111mm by 116%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,SP3,0.0000,rejected by extent filter: scene 239mm exceeds CAD 202mm by 18%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,plate,0.0000,rejected by extent filter: scene 239mm exceeds CAD 180mm by 33%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,smallplate,0.0000,rejected by extent filter: scene 239mm exceeds CAD 112mm by 114%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,ppf: match + verify,vplate,0.0000,rejected by extent filter: scene 239mm exceeds CAD 176mm by 36%
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,wait for GPU (tracking),,0.0001,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,CAD load / switch,,0.0018,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,FoundationPose register,,1.2504,5 refine iters
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,overlay + artifacts,,0.1027,
+2026-12-02T15:32:44,21,/predict_pose,success,test_objv2_ear,TOTAL,,4.9379,
