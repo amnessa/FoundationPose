@@ -46,16 +46,63 @@ structurally Birdal & Ilic's Eq. 11 (3DV 2015) with the occlusion discount
 replaced by an explicit visibility test (backface culling plus a coarse z-buffer).
 
 Both terms are measured against a **dense** sampling of the CAD — one point per
-3 mm voxel (`verify_spacing`, `--verify-spacing`) — not against the ~600 points PPF
-votes with. On a large model those 600 points sit further apart than `tau` (13 mm
+2 mm voxel (`verify_spacing`, `--verify-spacing`) — not against the ~600 points PPF
+votes with. The scene is sampled at the same 2 mm for scoring
+(`scene_points_from_mask`); the 2000-point scene cloud is only what PPF votes with. On a large model those 600 points sit further apart than `tau` (13 mm
 on a 220 mm plate), so a scene point lying exactly on the CAD can have no model
 point in reach. On rendered depth, the score at the *ground-truth* pose ranged from
 0.34 to 1.00 across the library when measured against the sparse cloud, falling
 with model size; against the dense cloud it is 0.97–1.00 for every model. The
-spacing must stay under `tau / 1.75`; the classifier warns if `PPF_TAU` is set
-below that.
+spacing must stay under the lateral tolerance / 1.75 (below); if it does not, or
+the scene is too sparse, the classifier widens the tolerance and logs it.
 
-`tau` is **absolute metres** (`PPF_TAU`, default 8 mm), not a fraction of the model
+### "Within tau" is an ellipsoid, not a ball
+
+A depth camera's error is not round. Sideways it is accurate to about a pixel —
+under 1 mm at 0.7 m — while the depth value on that pixel is off by several
+millimetres. So the tolerance is two numbers:
+
+| | default | env var |
+|---|---|---|
+| along the line of sight | 8 mm | `PPF_TAU` |
+| across the line of sight | 4 mm | `PPF_TAU_LATERAL` |
+
+With one round 8 mm tolerance, a Ø50 tube laid in a Ø62 tube's segment "fits":
+their walls are 6 mm apart. `C1` (Ø62 round tube), `S3` (Ø50 round tube) and `RR1`
+(64 mm square tube), all about 100 mm long, scored within a few hundredths of each
+other and swapped. Making the round tolerance smaller does not help — at 3 mm even
+the right CAD covered only 56 % of its own real scene, because the depth error is
+that large, and the winner changed with the subsample seed. Making it smaller
+*sideways only* makes the outline count, which is where those parts differ.
+
+### Two passes, and a polish
+
+Scoring every hypothesis on the full clouds would be slow, and a tight lateral
+tolerance punishes a pose that is merely close. So, per candidate CAD:
+
+1. All 24 hypotheses (12 PPF poses, each raw and ICP-refined) are **ranked** with
+   a cheap round-tolerance score on thinned clouds. This only orders poses of one
+   CAD against each other.
+2. The best 4 are **polished** with a damped point-to-plane ICP against the dense
+   cloud (`_polish`), and both the polished and unpolished pose get the real,
+   anisotropic score on the full clouds. The best of those is the CAD's score.
+
+Without the polish the right CAD pays for PPF's quantisation while a smaller wrong
+one hides inside the slack. The polish is damped because point-to-plane says
+nothing about a tube turning on its own axis or a plate sliding in its plane, and
+undamped it filled that silence with noise.
+
+Measured (old = round 8 mm tolerance, 3 mm clouds, no polish):
+
+| test | old | new |
+|---|---|---|
+| real frame, `C1` tube: lead over `S3` (3 subsample seeds) | +0.03 to +0.06 | +0.09 to +0.11 |
+| table simulation, 13-model library, 62 views: correct | 53 | 58 |
+| … of which `C1` / `S3` / `RR1` views misclassified | 4 of 18 | 0 of 18 |
+| self-test (`ppf_selftest.py`) | 37/39 | 39/39 |
+| classification time, real tube frame | 3.5 s | 3.9 s |
+
+Both tolerances are **absolute metres**, not a fraction of the model
 diameter. It represents depth-sensor noise, which is a property of the camera, not
 of the CAD. Making it model-relative hands large models a wider tolerance than
 small ones and destroys the one property the score is supposed to have —
@@ -118,7 +165,7 @@ python scripts/build_ppf_library.py --add new_part.ply   # add one model
 
 `fp_server` builds the library automatically if the `.npz` is missing or was
 written by an older version of the classifier (the file carries a format number;
-the dense verification clouds made it format 2). So this is only needed to add or
+the dense verification clouds made it format 2, their 2 mm spacing format 3). So this is only needed to add or
 re-tune a model without a restart, **and after editing a `.ply`**: the server does
 not notice that a CAD file changed, and keeps classifying against the old shape
 until the library is rebuilt. That happened here — `test_objv2_base.ply` was
@@ -176,10 +223,9 @@ same model — the same visibility test the classifier scores with). It used to 
 drawn from the 600-point cloud PPF is trained on, which made the scene the very
 points in the hashtable and hid the score's bias against large models.
 
-The current library scores **37/39**. The two misses are one `SP3` view (PPF does
-not find its pose; `SP3` scores poorly against itself in all three views) and one
-`test_objv2_base` view in which the plate is seen 88° edge-on. Numbers from before
-this change (also 37/39, with different misses) are not comparable.
+The current library scores **39/39**. It was 37/39 before the lateral tolerance
+and the pose polish (one `SP3` view, and one `test_objv2_base` view seen 88°
+edge-on).
 
 Two things to read off it:
 
@@ -205,6 +251,41 @@ verification cloud the base wins by 0.19–0.30 depending on the mask. `E2` on t
 same frame is still fragile: it wins by 0.04 with the original mask and loses with
 others. Two frames are not an evaluation. Collect real masks and run `/classify`
 against them before trusting any threshold.
+
+## Before adding parts: the table simulation
+
+```bash
+python scripts/ppf_tablesim.py                                   # the current library
+python scripts/ppf_tablesim.py --cad-dir Data/Input --cad-dir /path/to/new_parts
+python scripts/ppf_tablesim.py --only C1 --only RR1 --only S3 --views 4
+```
+
+Stands and lays every part on a table, ray-casts it into a 1280×720 depth image
+from 0.72 m at 5–35° off vertical, adds sensor-like noise and 1 mm quantisation,
+and pushes the exact mask through the same mask → cloud → classify path the
+server uses. The library is built in memory from every `--cad-dir` given, so new
+`.ply` files can be tried against the existing ones without touching the `.npz`.
+It prints a confusion table and the wins that were by less than 0.05.
+
+On the current 13 models it gets 58/62. The four misses are `assembly_mesh` seen
+as `test_objv2_base` (three views — an assembly contains its parts) and one `SP3`
+view where PPF does not find the pose.
+
+**Near-twins cannot be separated, by this or any depth-based score.** A trial with
+ten stand-in CADs for planned stock (round pipes Ø42, Ø60 ×2, Ø76, Ø101.6; box
+profiles 60×60 ×2, 80×80, 50×100 ×2; 3 mm wall, 100 mm long, the second of each
+pair 150 mm — assumed dimensions, not the real parts) scored 105/122 (86 %),
+against 88/122 with the old round tolerance. The misses that remain are pairs
+whose surfaces are closer together than the depth noise:
+
+| pair | why |
+|---|---|
+| `C1` (Ø62×100) ↔ Ø60×100 pipe | 1 mm difference in radius |
+| `RR1` (64×64×100) ↔ 60×60×100 box | 2 mm per side |
+| 50×100×100 ↔ 50×100×150 box, stood on end | the length is along the line of sight |
+| `plate` (150×100×4) ↔ 50×100×150 box lying flat | the camera sees the same 150×100 face |
+
+Give such parts different lengths, or do not have both in the library at once.
 
 ## Handling ambiguity
 
@@ -263,7 +344,8 @@ A reply without `object_name` still parses, so an older server keeps working.
 | `PPF_ENABLE` | `1` | `0` pins the server to `MESH_PATH`, as before |
 | `CAD_DIR` | `Data/Input` | directory scanned for library `.ply` files |
 | `PPF_LIBRARY` | `Data/ppf_library.npz` | the library file |
-| `PPF_TAU` | `0.008` | verification inlier radius in metres — your depth noise |
+| `PPF_TAU` | `0.008` | verification tolerance along the line of sight, in metres — your depth noise |
+| `PPF_TAU_LATERAL` | `0.004` | verification tolerance across the line of sight, in metres. Equal to `PPF_TAU` gives one round tolerance |
 | `PPF_NORMAL_RADIUS` | `0.015` | radius in metres of the plane fit behind each scene normal |
 | `MESH_SCALE` | `0.001` | CAD units → metres, applied to every model (see Units above) |
 | `PPF_MIN_MARGIN` | `0.0` | margin below which a result is flagged ambiguous |
@@ -278,10 +360,15 @@ A reply without `object_name` still parses, so an older server keeps working.
   0.04 default. `ppf_selftest.py` finds them.
 - `test_objv2` and `test_objv3` have identical bounding boxes, so the extent
   pre-filter cannot help; they separate on score alone (~0.8 vs ~0.05, cleanly).
-- Classification adds roughly 1.5–2.5 s to a trigger on a 13-model library: 1.6 s
-  on the plate frame and 2.2 s on the elbow frame, measured in-process. It was
-  0.7 s and 1.8 s before the radius normals (+0.6 s on the plate) and the dense
-  verification cloud (+0.35 to +0.5 s).
+- Classification adds roughly 1.5–4.5 s to a trigger on a 13-model library, and
+  the frame matters more than anything else: 1.6 s and 2.2 s on the two November
+  frames, 3.9 s (tube) and 4.4 s (plate) on the December one. PPF voting is most
+  of it. The lateral tolerance and polish added 0.1–0.4 s; the radius normals
+  +0.6 s; the dense verification cloud +0.35 to +0.5 s.
+- Parts whose surfaces differ by less than the depth noise are not separable (see
+  the table simulation above). A tube standing on its end and seen from almost
+  straight above also scores low against itself (about 0.5), because its walls
+  are edge-on to the camera.
 - A face tilted more than about 70° away from the camera loses coverage: the
   visibility test's coarse z-buffer makes such a face hide its own far edge. A
   slope-aware tolerance fixes plates but lets hidden pipe walls through, and was

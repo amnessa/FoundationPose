@@ -447,8 +447,8 @@ Adımlar:
 3. Voksel ile **~600 noktaya** seyreltilir. Her vokselden ortalama değil, bir
    temsilci alınır. Ortalama köşeleri yuvarlar ve iki yüz arasında hiçbir yüze ait
    olmayan normaller üretir.
-4. Aynı yöntemle, ama sabit 3 mm'lik vokselle (`verify_spacing`) ikinci ve **sık**
-   bir bulut üretilir. Parçanın büyüklüğüne göre birkaç bin ile ~20 000 nokta arasında
+4. Aynı yöntemle, ama sabit 2 mm'lik vokselle (`verify_spacing`) ikinci ve **sık**
+   bir bulut üretilir. Parçanın büyüklüğüne göre birkaç bin ile ~50 000 nokta arasında
    olur. PPF bununla oy vermez. Skor bu buluta göre ölçülür (aşağıda).
 5. Model bulutu (**~600×6**), sık doğrulama bulutu, çap ve boyutlar
    `Data/ppf_library.npz` dosyasına kaydedilir.
@@ -586,11 +586,15 @@ küçük bir modelden fazla oy toplar. Bu yüzden her aday model için:
 2. Her biri **ICP** (Iterative Closest Point, 50 iterasyon) ile birkaç milimetre
    düzeltilir (oylama gibi ICP de ~600 noktalık bulutu kullanır). ICP iyi bir başlangıç pozu ister, onu PPF veriyor. Ayrıca PPF'nin
    12°'lik açı kutuları pozda küçük bir hata bırakıyor, ICP onu kapatıyor.
-3. Model bu pozda sahneye yerleştirilir. Kameradan **görülemeyecek** noktalar
+3. Bu 24 poz (12 ham + 12 düzeltilmiş) aşağıdaki skorun hızlı bir sürümüyle
+   **sıralanır** ve en iyi 4'ü tutulur. Bu 4 poz sık buluta karşı bir kez daha
+   **inceltilir**. Böylece doğru model, birkaç milimetre kaymış durduğu için ceza
+   yemez.
+4. Model bu pozda sahneye yerleştirilir. Kameradan **görülemeyecek** noktalar
    atılır: kameraya sırtını dönen yüzler ve modelin kendi kendini örttüğü kısımlar.
    Sahne kısmi olduğu için modelin de yalnızca görünen kısmıyla karşılaştırılması
    gerekiyor.
-4. İki yönlü skor, `τ = 8 mm` (sensör gürültüsü payı):
+5. İki yönlü skor, `τ` toleransıyla (sensör gürültüsü payı):
 
 ```
 coverage  = (modele τ'dan yakın sahne noktası) / (tüm sahne noktaları)
@@ -604,9 +608,18 @@ Yalnızca `coverage` kullanılsa büyük bir model sahneyi örterek kazanır. Ya
 `explained` kullanılsa küçük bir model sahnenin içine saklanarak kazanır. Çarpım
 ikisini de cezalandırır.
 
-Buradaki "model", PPF'in oy verdiği ~600 nokta değil, **3 mm aralıklı sık doğrulama
-bulutudur**. Sebebi τ'nun 8 mm olması: 220 mm'lik bir plakada 600 nokta birbirinden
-13 mm uzakta durur. Yani tam CAD'in üstündeki bir sahne noktasının τ içinde hiç model
+**τ tek sayı değil, iki sayıdır.** Kamera yanlara doğru yaklaşık bir piksel
+hassasiyetindedir (0.7 m'de 1 mm'den az), ama derinlikte birkaç milimetre yanılır.
+Bu yüzden "τ'dan yakın" şu demektir: **bakış doğrultusuna dik yönde 4 mm**
+(`PPF_TAU_LATERAL`) ve **bakış doğrultusu boyunca 8 mm** (`PPF_TAU`) içinde. Tek bir
+8 mm'lik toleransla Ø50'lik bir boru Ø62'lik bir borunun sahnesine "oturur", çünkü
+duvarları arasında yalnızca 6 mm vardır. `C1`, `S3` ve `RR1` bu yüzden karışıyordu.
+Yana doğru dar tolerans, parçanın dış hattını hesaba katar.
+
+Buradaki "model", PPF'in oy verdiği ~600 nokta değil, **2 mm aralıklı sık doğrulama
+bulutudur**. "Sahne" de oylamada kullanılan 2000 nokta değil, maskedeki tüm derinlik
+noktalarının 2 mm'ye seyreltilmiş hâlidir. Sebebi şu: 220 mm'lik bir plakada 600 nokta
+birbirinden 13 mm uzakta durur. Yani tam CAD'in üstündeki bir sahne noktasının τ içinde hiç model
 noktası olmayabilir. Seyrek bulutla ölçüldüğünde **doğru pozdaki** skor kütüphanede
 0.34 (`assembly_mesh`) ile 1.00 (`smallplate`) arasında değişiyordu ve model büyüdükçe
 düşüyordu. Sık bulutla her model için 0.97–1.00.
@@ -972,9 +985,10 @@ parametreler: [readme_perception.md](readme_perception.md).
 | 3 | laptop → sunucu | `camera.json` | K 3×3 + `depth_scale` | piksel | – |
 | 4 | sunucu | depth | 720×1280 float32 | m | piksel |
 | 5 | sunucu | maske | 720×1280 bool | – | piksel |
-| 6 | sunucu | sahne bulutu | N×6, N ≤ 2000 | m | kamera |
+| 6 | sunucu | sahne bulutu (PPF oylaması için) | N×6, N ≤ 2000 | m | kamera |
+| 6b | sunucu | sık sahne bulutu (yalnızca skor için) | 2 mm aralıklı, M×3 | m | kamera |
 | 7 | sunucu (offline) | model bulutu | ~600×6 her CAD için | m | CAD'in kendi çerçevesi |
-| 7b | sunucu (offline) | doğrulama bulutu (yalnızca skor için) | 3 mm aralıklı, ~1 000–24 000×6 | m | CAD'in kendi çerçevesi |
+| 7b | sunucu (offline) | doğrulama bulutu (yalnızca skor için) | 2 mm aralıklı, ~2 700–53 000×6 | m | CAD'in kendi çerçevesi |
 | 8 | sunucu | PPF sonucu | isim + skor tablosu | skor 0–1 | – |
 | 9 | sunucu | poz `T` | 4×4 | m | kamera (CAD → kamera) |
 | 10 | sunucu → laptop | JSON + dosyalar | `pose` 4×4, `t` (pem) | **m** (JSON) / **mm** (pem) | kamera |
@@ -990,7 +1004,7 @@ parametreler: [readme_perception.md](readme_perception.md).
 |---|---|---|
 | Sunucu açılışı: FoundationPose ağları + PPF eğitimi + SAM2 | PPF model başına ~1–2 s | bir kez |
 | Tıklama | operatöre bağlı | `click` gönderilirse yok |
-| Nokta bulutu + PPF sınıflandırma | ~1.5–2.5 s (13 model): plaka karesinde 1.6 s, dirsek karesinde 2.2 s | ölçüldü (süreç içinde). 15 mm normaller ve sık doğrulama bulutundan önce 0.7 s / 1.8 s idi |
+| Nokta bulutu + PPF sınıflandırma | ~1.5–4.5 s (13 model), en çok kareye bağlı: Kasım karelerinde 1.6 s / 2.2 s, Aralık karesinde 3.9 s (boru) / 4.4 s (plaka) | ölçüldü. Sürenin çoğu PPF oylaması. Yanal tolerans ve poz inceltme 0.1–0.4 s ekledi |
 | └ bunun içinde `match` (oylama), model başına | ~0.07 s | ölçüldü (CPU, test karesi) |
 | └ geri kalanı: 12 hipotez × ICP + skor, her aday model için | baskın kısım | ayrıca ölçülmedi |
 | FoundationPose `register()` | cevapta `elapsed_sec` | ayrıca ölçülmedi |

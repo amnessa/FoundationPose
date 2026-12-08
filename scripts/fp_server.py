@@ -77,7 +77,13 @@ Configuration (all optional, via env vars):
                      of similar size are genuinely indistinguishable from one view;
                      raise this once you have watched real margins, and set
                      PPF_STRICT=1 to refuse rather than guess.        (0.0)
-    PPF_TAU          verification inlier radius in metres, i.e. your depth noise (0.008)
+    PPF_TAU          verification tolerance along the line of sight, in metres,
+                     i.e. your depth noise                              (0.008)
+    PPF_TAU_LATERAL  verification tolerance across the line of sight, in metres.
+                     Tight, because the camera is accurate to about a pixel
+                     sideways; it is what separates parts that differ only in
+                     width (a 50mm tube from a 62mm one). Set it equal to PPF_TAU
+                     for one round tolerance.                           (0.004)
     PPF_NORMAL_RADIUS  radius in metres of the plane fit behind each scene normal.
                      Several times the depth noise; too large smooths across the
                      creases of small parts.                          (0.015)
@@ -143,6 +149,7 @@ from ppf_classifier import (  # noqa: E402
     QueryParams,
     find_ply_files,
     scene_cloud_from_mask,
+    scene_points_from_mask,
 )
 from fp_tracking import Tracker, TrackingServer, register_cropped  # noqa: E402
 
@@ -163,6 +170,7 @@ PPF_LIBRARY = os.environ.get("PPF_LIBRARY", os.path.join(CODE_DIR, "Data", "ppf_
 PPF_MIN_MARGIN = float(os.environ.get("PPF_MIN_MARGIN", "0.0"))
 PPF_STRICT = os.environ.get("PPF_STRICT", "0") not in ("0", "false", "False")
 PPF_TAU = float(os.environ.get("PPF_TAU", "0.008"))
+PPF_TAU_LATERAL = float(os.environ.get("PPF_TAU_LATERAL", "0.004"))
 PPF_NORMAL_RADIUS = float(os.environ.get("PPF_NORMAL_RADIUS", "0.015"))
 
 SAM2_CKPT = os.environ.get(
@@ -473,15 +481,18 @@ def classify_object(depth, K, mask, timer=None):
     started = time.monotonic()
     t_cloud = time.perf_counter()
     pts, nrm = scene_cloud_from_mask(depth, K, mask, normal_radius=PPF_NORMAL_RADIUS)
+    # PPF votes with the 2000-point cloud above; the score is measured against this
+    # one, thinned only to the spacing of the library's own verification clouds.
+    dense = scene_points_from_mask(depth, K, mask, LIBRARY.params.verify_spacing)
     if timer:
         timer.add('mask -> scene point cloud', time.perf_counter() - t_cloud,
-                  detail=f"{len(pts)} pts")
+                  detail=f"{len(pts)} pts to vote, {len(dense)} to score")
     if len(pts) < 20:
         return None, {'ok': False, 'scores': {},
                       'message': f'only {len(pts)} points survived masking the depth'}
 
-    report = LIBRARY.classify(pts, nrm, K=K, q=QueryParams(
-        tau_m=PPF_TAU, min_margin=PPF_MIN_MARGIN))
+    report = LIBRARY.classify(pts, nrm, K=K, verify_pts=dense, q=QueryParams(
+        tau_m=PPF_TAU, tau_lateral_m=PPF_TAU_LATERAL, min_margin=PPF_MIN_MARGIN))
     report['elapsed_sec'] = round(time.monotonic() - started, 2)
     if timer:
         timer.add_ppf(report)
@@ -786,6 +797,7 @@ def health():
             "min_margin": PPF_MIN_MARGIN,
             "strict": PPF_STRICT,
             "tau_m": PPF_TAU,
+            "tau_lateral_m": PPF_TAU_LATERAL,
             "normal_radius_m": PPF_NORMAL_RADIUS,
         },
         "tracking": TRACK_SERVER.health() if TRACK_SERVER is not None else None,

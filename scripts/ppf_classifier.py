@@ -28,7 +28,9 @@ Coverage alone lets a big model win by blanketing the segment; explained alone l
 a small model win by hiding inside it. The product punishes both. Both terms are
 measured against a second, dense sampling of the CAD (`ModelRecord.verify_cloud`),
 not the sparse cloud PPF votes with -- see `PPFParams.verify_spacing` for why that
-is a correctness matter and not a refinement. This is
+is a correctness matter and not a refinement. "Within tau" is not a ball either: the
+tolerance is tight across the line of sight and loose along it, because that is the
+shape of a depth camera's error (`QueryParams.tau_lateral_m`). This is
 structurally Birdal & Ilic's Eq. 11 (3DV 2015) with the occlusion discount replaced
 by an explicit visibility test, and it is the only number in this module that may
 be compared between two different CAD models.
@@ -63,7 +65,8 @@ import numpy as np
 import trimesh
 from scipy.spatial import cKDTree
 
-LIBRARY_FORMAT = 2      # 2: adds the dense per-model verification clouds
+LIBRARY_FORMAT = 3      # 2: adds the dense per-model verification clouds
+                        # 3: those clouds at 2mm, which the lateral tolerance needs
 
 
 class LibraryFormatError(ValueError):
@@ -91,8 +94,11 @@ class PPFParams:
     # 0.96 -- a handicap that grows with model size, in the one number that is
     # supposed to compare across models. One representative per `verify_spacing`
     # voxel puts a model point within sqrt(3) * spacing of every surface point, so
-    # 3mm is exact for any tau down to about 5.2mm; `classify` warns below that.
-    verify_spacing: float = 0.003
+    # 2mm resolves any tolerance down to about 3.5mm -- which is what the 4mm
+    # lateral tolerance (`QueryParams.tau_lateral_m`) needs. `classify` widens the
+    # tolerance, and says so, if it is asked for less than the clouds can resolve.
+    # The scene is sampled at this same spacing for scoring (`scene_points_from_mask`).
+    verify_spacing: float = 0.002
 
     # OpenCV detector geometry. Both steps are *relative to each model's own
     # diameter* -- that is baked into cv2.ppf_match_3d and cannot be made absolute.
@@ -127,7 +133,30 @@ class QueryParams:
     # tolerance than small ones and quietly destroy the one property the score is
     # supposed to have, which is comparability across the library. 8mm suits a
     # RealSense at about 0.8m; tighten it for a better sensor or a closer standoff.
+    #
+    # With `tau_lateral_m` below it, this is the tolerance *along the line of sight*
+    # only -- the direction depth noise acts in.
     tau_m: float = 0.008
+
+    # Tolerance *across* the line of sight. A depth camera is far better here than in
+    # depth: a pixel at 0.7m is under a millimetre wide, while the depth value on it
+    # is off by several. One round tolerance has to be as loose as the worse of the
+    # two, and at 8mm a 50mm tube laid in a 62mm tube's segment "fits" (their walls
+    # are 6mm apart) -- C1, S3 and RR1 scored within a few hundredths of each other.
+    # Shrinking the round tolerance does not help: at 3mm even the right CAD covered
+    # only 56% of its own real scene, because the depth error is that large.
+    # Shrinking it sideways only makes the *outline* count: on that real frame C1's
+    # lead over S3 went from +0.03..+0.06 to a steady +0.08..+0.11.
+    #
+    # Set it equal to tau_m to get the old round tolerance back.
+    tau_lateral_m: float = 0.004
+
+    # After ranking a model's hypotheses, the best few get a point-to-plane polish
+    # against the dense cloud before the final score. A lateral tolerance this tight
+    # punishes a pose that is merely close; without the polish the right CAD pays
+    # for PPF's quantisation while a smaller wrong one hides inside the slack.
+    n_refine: int = 4
+    refine_iterations: int = 8
     icp_polish: bool = True         # also score an ICP-polished copy of each
                                     # hypothesis and keep whichever scores higher. It
                                     # stops PPF's coarse quantization from showing up
@@ -316,6 +345,14 @@ class ModelRecord:
 
     def step(self, params: PPFParams) -> float:
         return self.sampling_step or params.relative_sampling_step
+
+    def rank_cloud(self, max_points: int = 3000) -> np.ndarray:
+        """A thinned view of `verify_cloud`, for ranking this model's own hypotheses.
+
+        Ranking only has to order poses of one CAD against each other, so it can be
+        coarse; the comparison *between* CADs is always made on the full cloud.
+        """
+        return self.verify_cloud[::max(1, len(self.verify_cloud) // max_points)]
 
 
 class PPFLibrary:
@@ -513,8 +550,14 @@ class PPFLibrary:
 
     def classify(self, scene_pts: np.ndarray, scene_nrm: np.ndarray,
                  K: Optional[np.ndarray] = None,
-                 q: Optional[QueryParams] = None, seed: int = 0) -> Dict:
+                 q: Optional[QueryParams] = None, seed: int = 0,
+                 verify_pts: Optional[np.ndarray] = None) -> Dict:
         """Rank every model against one segmented cloud.
+
+        `scene_pts` / `scene_nrm` is the oriented cloud PPF votes with; it is thinned
+        to `q.max_scene_points` here. `verify_pts` is the cloud the score is measured
+        against, and wants to be as dense as the model's (`scene_points_from_mask`).
+        Left out, every point of `scene_pts` as passed in is used.
 
         Returns a report dict. The whole score table is always in it, not just the
         winner: the runner-up margin is the number worth watching during bring-up,
@@ -523,18 +566,14 @@ class PPFLibrary:
         q = q or QueryParams()
         rng = np.random.default_rng(seed)
         t0 = time.perf_counter()
+        if verify_pts is None:
+            verify_pts = scene_pts
 
         if not self.models:
             return {'ok': False, 'message': 'the PPF library is empty', 'scores': {}}
         if len(scene_pts) < 20:
             return {'ok': False, 'scores': {},
                     'message': f'only {len(scene_pts)} scene points survived masking'}
-        if q.tau_m < np.sqrt(3.0) * self.params.verify_spacing:
-            logging.warning(
-                f"tau={q.tau_m*1000:.1f}mm is finer than this library's verification "
-                f"clouds can resolve (spacing {self.params.verify_spacing*1000:.1f}mm): "
-                f"scores will be biased against large models. Rebuild the library with "
-                f"a verify spacing of at most tau / 1.75.")
 
         if len(scene_pts) > q.max_scene_points:
             sel = np.sort(rng.choice(len(scene_pts), q.max_scene_points, replace=False))
@@ -542,6 +581,8 @@ class PPFLibrary:
         scene = np.hstack([scene_pts, scene_nrm]).astype(np.float32)
         scene_tree = cKDTree(scene_pts)
         scene_diam = cloud_diameter(scene_pts, rng=rng)
+        tol = _Tolerance(np.asarray(verify_pts, dtype=np.float64), q.tau_m,
+                         q.tau_lateral_m, self.params.verify_spacing)
         t_prep = time.perf_counter()
 
         # --- extent pre-filter -------------------------------------------
@@ -580,7 +621,7 @@ class PPFLibrary:
         icp = cv2.ppf_match_3d_ICP(q.icp_iterations, 0.01, 2.5, 8) if q.icp_polish else None
         results = []
         for m in candidates:
-            results.append(self._score_model(m, scene, scene_pts, scene_tree, K, icp, q))
+            results.append(self._score_model(m, scene, scene_pts, scene_tree, tol, K, icp, q))
         for m in self.models:
             if m.name in rejected:
                 results.append({'name': m.name, 'score': 0.0, 'coverage': 0.0,
@@ -607,11 +648,16 @@ class PPFLibrary:
             'detail': {r['name']: r for r in results},
             'rejected': rejected,
             'scene_points': int(len(scene_pts)),
+            'verify_points': int(len(tol.scene)),
             'scene_diameter_mm': round(scene_diam * 1000, 1),
+            # The tolerance actually applied; wider than asked when the clouds could
+            # not resolve it (see _Tolerance).
+            'tau_depth_mm': round(tol.tau_depth * 1000, 2),
+            'tau_lateral_mm': round(tol.tau_lateral * 1000, 2),
             'elapsed_sec': round(t_end - t0, 2),
             # Where the time went. `per_model` is match (OpenCV voting) + verify
-            # (ICP polish and the coverage*explained score) for each CAD that survived
-            # the extent pre-filter; rejected CADs cost nothing and read 0.
+            # (ICP, ranking, polish and the coverage*explained score) for each CAD that
+            # survived the extent pre-filter; rejected CADs cost nothing and read 0.
             'timing': {
                 'scene_prep_sec': round(t_prep - t0, 4),
                 'extent_filter_sec': round(t_filter - t_prep, 4),
@@ -625,12 +671,12 @@ class PPFLibrary:
         }
 
     def _score_model(self, m: ModelRecord, scene: np.ndarray, scene_pts: np.ndarray,
-                     scene_tree: cKDTree, K, icp, q: QueryParams) -> Dict:
+                     scene_tree: cKDTree, tol: "_Tolerance", K, icp,
+                     q: QueryParams) -> Dict:
         out = {'name': m.name, 'score': 0.0, 'coverage': 0.0, 'explained': 0.0,
                'votes': 0.0, 'visible_points': 0,
                'diameter_mm': round(m.diameter * 1000, 1),
                'match_sec': 0.0, 'verify_sec': 0.0, 'elapsed_sec': 0.0}
-        tau = q.tau_m
         t0 = time.perf_counter()
         try:
             poses = m.detector.match(scene, q.scene_sample_step, q.scene_relative_distance)
@@ -643,15 +689,28 @@ class PPFLibrary:
             return out
 
         t1 = time.perf_counter()
+        # Two passes. Every hypothesis is ranked cheaply -- round tolerance, thinned
+        # model, the sparse scene -- which is enough to order poses of one CAD. Only
+        # the best few are then polished and given the real score, on the full clouds
+        # with the anisotropic tolerance; that is the number compared across CADs.
+        rank_cloud = m.rank_cloud()
+        ranked = []
         for p in poses[:q.n_hypotheses]:
             T = np.asarray(p.pose, dtype=np.float64)
             for T in ([T, _icp_refine(icp, m.cloud, T, scene)] if icp is not None else [T]):
-                score, cov, exp, n_vis = _verification_score(m.verify_cloud, T, scene_pts,
-                                                             scene_tree, K, tau)
+                rough = _verification_score(rank_cloud, T, scene_pts, scene_tree, K, q.tau_m)[0]
+                ranked.append((rough, T, float(p.numVotes)))
+        ranked.sort(key=lambda r: r[0], reverse=True)
+
+        for _, T, votes in ranked[:max(1, q.n_refine)]:
+            # The unpolished pose is scored too, for the reason `icp_polish` gives.
+            polished = _polish(m.verify_cloud, T, scene_pts, K, q.tau_m, q.refine_iterations)
+            for T in (T, polished):
+                score, cov, exp, n_vis = _tolerance_score(m.verify_cloud, T, tol, K)
                 if score > out['score']:
                     out.update(score=float(score), coverage=float(cov),
                                explained=float(exp), visible_points=int(n_vis),
-                               votes=float(p.numVotes))
+                               votes=votes)
         out['verify_sec'] = round(time.perf_counter() - t1, 4)
         out['elapsed_sec'] = round(time.perf_counter() - t0, 4)
         return out
@@ -718,8 +777,12 @@ def _visible_model_points(pts_cam: np.ndarray, nrm_cam: np.ndarray,
     idx = np.where(front)[0]
     # Number only the occupied cells. Indexing a dense grid over the bounding range
     # breaks on a bad hypothesis: a point at z ~ 1e-6 projects to u ~ 1e9, and the
-    # grid it implies is hundreds of GiB.
-    _, cell = np.unique(np.stack([u[idx], v[idx]], axis=1), axis=0, return_inverse=True)
+    # grid it implies is hundreds of GiB. Each (u, v) is packed into one integer
+    # first, because sorting those is several times faster than sorting rows.
+    lim = float(2 ** 30)
+    key = (np.clip(u[idx], -lim, lim - 1).astype(np.int64) + 2 ** 30) * 2 ** 31 \
+        + (np.clip(v[idx], -lim, lim - 1).astype(np.int64) + 2 ** 30)
+    _, cell = np.unique(key, return_inverse=True)
     cell = cell.ravel()
 
     nearest = np.full(int(cell.max()) + 1, np.inf)
@@ -729,10 +792,137 @@ def _visible_model_points(pts_cam: np.ndarray, nrm_cam: np.ndarray,
     return visible
 
 
+class _Tolerance:
+    """The verification scene, warped so that "within tolerance" is "within 1".
+
+    The tolerance is an ellipsoid: `tau_lateral` across the line of sight, `tau_depth`
+    along it. Dividing each point's two components by their own tolerance turns that
+    ellipsoid into a unit ball, and the score becomes two ordinary nearest-neighbour
+    queries in the warped space. One line of sight is used for the whole segment --
+    the direction to its centroid; across a hand-sized part at 0.7m the true rays
+    differ from it by a few degrees, which moves the ellipsoid's axes by less than
+    the tolerances are known to.
+
+    A tolerance tighter than the clouds are sampled cannot be honoured: points lying
+    exactly on the right surface would miss each other just for falling between
+    samples, and they would miss more often on a large part. So the lateral tolerance
+    is widened here to what the model spacing and the scene's own spacing can resolve,
+    and the widening is logged -- a sparse scene degrades gracefully toward the old
+    round tolerance instead of quietly handicapping large models.
+    """
+
+    def __init__(self, scene: np.ndarray, tau_depth: float, tau_lateral: float,
+                 model_spacing: float):
+        self.scene = scene
+        lateral = min(tau_lateral, tau_depth)
+        # 90th-percentile distance to the nearest neighbour: how far apart the scene
+        # samples really are, whatever produced them.
+        probe = scene[:: max(1, len(scene) // 2000)]
+        gap = float(np.percentile(cKDTree(scene).query(probe, k=2)[0][:, 1], 90))
+        floor = max(np.sqrt(3.0) * model_spacing, 1.5 * gap)
+        if floor > lateral * 1.01:
+            logging.warning(
+                f"lateral tolerance widened from {lateral*1000:.1f}mm to "
+                f"{floor*1000:.1f}mm: the clouds cannot resolve less (model spacing "
+                f"{model_spacing*1000:.1f}mm, scene spacing ~{gap*1000:.1f}mm)")
+            lateral = floor
+        self.tau_lateral = lateral
+        self.tau_depth = max(tau_depth, lateral)
+
+        v = scene.mean(axis=0)
+        v /= max(np.linalg.norm(v), 1e-12)
+        along = np.outer(v, v)
+        self._warp = (np.eye(3) - along) / self.tau_lateral + along / self.tau_depth
+        self.scene_warped = scene @ self._warp
+        self.tree = cKDTree(self.scene_warped)
+
+    def warp(self, pts: np.ndarray) -> np.ndarray:
+        return pts @ self._warp
+
+
+def _tolerance_score(cloud: np.ndarray, T: np.ndarray, tol: _Tolerance,
+                     K: Optional[np.ndarray]) -> Tuple[float, float, float, int]:
+    """score = coverage * explained. The one number comparable between CAD models."""
+    P = cloud[:, :3] @ T[:3, :3].T + T[:3, 3]
+    N = cloud[:, 3:] @ T[:3, :3].T
+    vis = _visible_model_points(P, N, K, tol.tau_depth)
+    if vis.sum() < 4:
+        return 0.0, 0.0, 0.0, int(vis.sum())
+    Pw = tol.warp(P[vis])
+
+    explained = float(np.isfinite(
+        tol.tree.query(Pw, distance_upper_bound=1.0, workers=-1)[0]).mean())
+    coverage = float(np.isfinite(
+        cKDTree(Pw).query(tol.scene_warped, distance_upper_bound=1.0, workers=-1)[0]).mean())
+    return coverage * explained, coverage, explained, int(vis.sum())
+
+
+def _polish(cloud: np.ndarray, T: np.ndarray, scene_pts: np.ndarray,
+            K: Optional[np.ndarray], tau: float, iterations: int) -> np.ndarray:
+    """Point-to-plane ICP of the scene onto the posed dense cloud. Returns the new pose.
+
+    The scene is the thing moved and the CAD the thing held still, so that the CAD's
+    exact normals define the planes and its KD-tree is built once. Moving the scene
+    by X is the same as moving the model by X^-1, which is what is returned.
+
+    Point-to-plane says nothing about motion *within* a surface -- a plate sliding in
+    its own plane, a tube turning about its own axis -- and noise will happily fill
+    that silence: undamped, a round tube spun 5 degrees a step about its axis and was
+    gone by the third. So each step is damped (ridge), which holds the directions the
+    data does not constrain at zero and barely slows the ones it does.
+    """
+    if iterations <= 0:
+        return T
+    P = cloud[:, :3] @ T[:3, :3].T + T[:3, 3]
+    N = cloud[:, 3:] @ T[:3, :3].T
+    vis = _visible_model_points(P, N, K, tau)
+    if vis.sum() < 6:
+        return T
+    P, N = P[vis], N[vis]
+    tree = cKDTree(P)
+
+    X = np.eye(4)
+    S = scene_pts.astype(np.float64)
+    for _ in range(iterations):
+        dist, j = tree.query(S, distance_upper_bound=tau, workers=-1)
+        ok = np.isfinite(dist)
+        if ok.sum() < 6:
+            break
+        s, n = S[ok], N[j[ok]]
+        residual = np.einsum('ij,ij->i', P[j[ok]] - s, n)
+        # Linearised rigid motion about the scene's own centre c, with lever arms in
+        # units of the scene's radius rho so that rotation and translation are both
+        # lengths of the same order:
+        #   ((rho omega) x (s - c) / rho + t) . n = residual
+        # Rotating about the camera origin instead looks equivalent and is not: with
+        # every point ~0.7m from that origin a small rotation is nearly a pure
+        # translation, and the solver returns a huge one cancelled by a huge other.
+        c = s.mean(axis=0)
+        rho = max(float(np.sqrt(((s - c) ** 2).sum(axis=1).mean())), 1e-6)
+        A = np.hstack([np.cross((s - c) / rho, n), n])
+        step = np.linalg.solve(A.T @ A + 0.01 * len(s) * np.eye(6), A.T @ residual)
+        omega, t = step[:3] / rho, step[3:]
+        if not np.isfinite(step).all() or np.linalg.norm(omega) > 0.2 or np.linalg.norm(t) > 3 * tau:
+            return T                    # diverging: keep the pose we were given
+        R = cv2.Rodrigues(omega)[0]
+        dX = np.eye(4)
+        dX[:3, :3] = R
+        dX[:3, 3] = c - R @ c + t
+        S = S @ dX[:3, :3].T + dX[:3, 3]
+        X = dX @ X
+        if np.abs(step).max() < 2e-5:   # 20 micrometres: converged
+            break
+    return np.linalg.inv(X) @ T
+
+
 def _verification_score(cloud: np.ndarray, T: np.ndarray, scene_pts: np.ndarray,
                         scene_tree: cKDTree, K: Optional[np.ndarray], tau: float
                         ) -> Tuple[float, float, float, int]:
-    """score = coverage * explained. The one number comparable between CAD models."""
+    """The same two-sided score with one round tolerance `tau`.
+
+    Used to rank one model's hypotheses against each other before the best few get
+    `_tolerance_score`. It is not compared across models.
+    """
     P = cloud[:, :3] @ T[:3, :3].T + T[:3, 3]
     N = cloud[:, 3:] @ T[:3, :3].T
     vis = _visible_model_points(P, N, K, tau)
@@ -793,6 +983,45 @@ def estimate_normals(query: np.ndarray, source: np.ndarray, radius: float,
     return nrm, n_nb >= min_neighbours
 
 
+def _erode_mask(mask: np.ndarray, erode_px: int) -> np.ndarray:
+    mask = mask.astype(bool)
+    if erode_px > 0:
+        k = np.ones((2 * erode_px + 1,) * 2, np.uint8)
+        eroded = cv2.erode(mask.astype(np.uint8), k) > 0
+        if eroded.sum() >= 50:          # never erode a small mask out of existence
+            mask = eroded
+    return mask
+
+
+def scene_points_from_mask(depth: np.ndarray, K: np.ndarray, mask: np.ndarray,
+                           spacing: float, erode_px: int = 2,
+                           max_points: int = 40000, seed: int = 0) -> np.ndarray:
+    """SAM2 mask + depth -> the dense cloud the verification score is measured against.
+
+    The same eroded mask as `scene_cloud_from_mask`, but thinned only to `spacing`
+    (pass the library's `verify_spacing`) rather than to 2000 points, and without
+    normals -- scoring does not use the scene's. The 2000-point cloud is the right
+    size for PPF voting and too sparse to score against: on a 220mm plate its points
+    sit 5mm apart, wider than the lateral tolerance.
+
+    `max_points` only bites on a mask that has swallowed the table; the classifier
+    then widens its tolerance to match (see `_Tolerance`).
+    """
+    mask = _erode_mask(mask, erode_px)
+    vs, us = np.nonzero(mask & (depth > 1e-3) & np.isfinite(depth))
+    if len(us) == 0:
+        return np.zeros((0, 3))
+    z = depth[vs, us].astype(np.float64)
+    pts = np.stack([(us - K[0, 2]) * z / K[0, 0],
+                    (vs - K[1, 2]) * z / K[1, 1], z], axis=1)
+    idx = np.floor((pts - pts.min(0)) / spacing).astype(np.int64)
+    _, first = np.unique(np.ravel_multi_index(idx.T, idx.max(0) + 1), return_index=True)
+    pts = pts[np.sort(first)]
+    if len(pts) > max_points:
+        pts = pts[np.sort(np.random.default_rng(seed).choice(len(pts), max_points, replace=False))]
+    return pts
+
+
 def scene_cloud_from_mask(depth: np.ndarray, K: np.ndarray, mask: np.ndarray,
                           max_points: int = 2000, voxel: Optional[float] = None,
                           erode_px: int = 2, normal_dilate_px: int = 4,
@@ -821,12 +1050,7 @@ def scene_cloud_from_mask(depth: np.ndarray, K: np.ndarray, mask: np.ndarray,
       normals of the CAD models. The angle features are sign-sensitive; a flipped
       scene normal lands the pair in a different bucket entirely.
     """
-    mask = mask.astype(bool)
-    if erode_px > 0:
-        k = np.ones((2 * erode_px + 1,) * 2, np.uint8)
-        eroded = cv2.erode(mask.astype(np.uint8), k) > 0
-        if eroded.sum() >= 50:          # never erode a small mask out of existence
-            mask = eroded
+    mask = _erode_mask(mask, erode_px)
     wide = mask
     if normal_dilate_px > 0:
         k = np.ones((2 * normal_dilate_px + 1,) * 2, np.uint8)

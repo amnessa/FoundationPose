@@ -56,7 +56,7 @@ def main() -> int:
                     help='target sampled points per model (default: %(default)s)')
     ap.add_argument('--verify-spacing', type=float, default=PPFParams.verify_spacing,
                     help='spacing in metres of the dense cloud the score is measured '
-                         'against; keep it under PPF_TAU / 1.75 (default: %(default)s)')
+                         'against; keep it under PPF_TAU_LATERAL / 1.75 (default: %(default)s)')
     ap.add_argument('--relative-sampling-step', type=float,
                     default=PPFParams.relative_sampling_step,
                     help='library-wide PPF sampling step (default: %(default)s)')
