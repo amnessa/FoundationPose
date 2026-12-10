@@ -8456,3 +8456,22 @@ timestamp,request_id,endpoint,status,object_name,stage,cad,seconds,detail
 2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,CAD load / switch,,3.9362,
 2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,FoundationPose register,,2.5522,5 refine iters
 2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,TOTAL,,11.9500,
+2026-12-10T16:29:00,1,startup,success,,load FoundationPose (scorer + refiner),,4.7909,
+2026-12-10T16:29:00,1,startup,success,,load PPF library,,8.7983,
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,ARC101_150_fixed,0.3956,597 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,ARC101_170_fixed,0.4093,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,ARC76_170_fixed,0.5308,581 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,E101_fixed,0.4492,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,E60_fixed,0.5392,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,E76_fixed,0.4972,572 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,R101_fixed,0.4511,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,RF50_fixed,0.8021,540 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,RF60T_fixed,0.9254,591 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,RF60_fixed,0.6975,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,RM50_fixed,0.5175,540 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,RR80_fixed,0.7649,546 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,S42_fixed,0.5152,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,S60_fixed,0.6187,600 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,ppf: train detector,S76_fixed,0.3488,549 model pts (included above)
+2026-12-10T16:29:00,1,startup,success,,load SAM2,,0.6734,
+2026-12-10T16:29:00,1,startup,success,,TOTAL,,14.2626,
