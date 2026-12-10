@@ -26,7 +26,7 @@ Configuration (env vars, all optional):
     CAD_DIR      where `<object>.ply` seeds are looked up        (Data/Input)
     MESH_SCALE   multiplied into the mesh on load (mm -> m)      (0.001)
     MESH_PATH    CAD loaded at startup, until a seed names another
-                                                    (Data/Input/test_objv2_ear.ply)
+                                                    (the first .ply in CAD_DIR)
     TRACK_HOST   bind address; the client is on this machine    (127.0.0.1)
     TRACK_PORT                                                    (5001)
     ZFAR         depth beyond this many metres is discarded      (3.0)
@@ -51,7 +51,11 @@ from fp_tracking import Tracker, TrackingServer  # noqa: E402
 DATA_DIR = os.path.join(CODE_DIR, "Data", "Input")
 CAD_DIR = os.environ.get("CAD_DIR", DATA_DIR)
 MESH_SCALE = float(os.environ.get("MESH_SCALE", "0.001"))
-MESH_PATH = os.environ.get("MESH_PATH", os.path.join(DATA_DIR, "test_objv2_ear.ply"))
+# No fixed default: a hard-coded filename stops the server starting the day that
+# part is moved out of CAD_DIR.
+MESH_PATH = os.environ.get("MESH_PATH") or next(iter(sorted(
+    os.path.join(CAD_DIR, f) for f in os.listdir(CAD_DIR) if f.lower().endswith('.ply')
+) if os.path.isdir(CAD_DIR) else []), "")
 TRACK_HOST = os.environ.get("TRACK_HOST", "127.0.0.1")
 TRACK_PORT = int(os.environ.get("TRACK_PORT", "5001"))
 ZFAR = float(os.environ.get("ZFAR", "3.0"))
@@ -84,6 +88,9 @@ def main():
     set_seed(0)
     started = time.perf_counter()
 
+    if not os.path.isfile(MESH_PATH):
+        raise SystemExit(f"no startup CAD: MESH_PATH={MESH_PATH!r} is not a file. Put a "
+                         f".ply in CAD_DIR={CAD_DIR} or set MESH_PATH to one.")
     mesh = load_cad(MESH_PATH)
     est = FoundationPose(model_pts=mesh.vertices, model_normals=mesh.vertex_normals,
                          mesh=mesh, scorer=_NoScorer(), refiner=PoseRefinePredictor(),

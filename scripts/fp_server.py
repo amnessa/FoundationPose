@@ -67,7 +67,7 @@ Endpoints:
 Configuration (all optional, via env vars):
 
     MESH_PATH        fallback CAD, used when PPF is off or classification fails
-                                                      (Data/Input/test_objv2_ear.ply)
+                                                      (the first .ply in CAD_DIR)
     MESH_SCALE       multiplied into the mesh on load (0.001 -- i.e. mm -> m)
     PPF_ENABLE       1 to classify, 0 to always use MESH_PATH        (1)
     CAD_DIR          directory scanned for library .ply files (Data/Input)
@@ -158,7 +158,6 @@ app = Flask(__name__)
 DATA_DIR = os.path.join(CODE_DIR, "Data", "Input")
 OUTPUT_DIR = os.path.join(CODE_DIR, "Data", "Output", "foundationpose_results")
 
-MESH_PATH = os.environ.get("MESH_PATH", os.path.join(DATA_DIR, "test_objv2_ear.ply"))
 MESH_SCALE = float(os.environ.get("MESH_SCALE", "0.001"))
 SYMMETRY_INFO = os.environ.get("SYMMETRY_INFO", "")
 EST_REFINE_ITER = int(os.environ.get("EST_REFINE_ITER", "5"))
@@ -166,6 +165,9 @@ ZFAR = float(os.environ.get("ZFAR", "3.0"))
 
 PPF_ENABLE = os.environ.get("PPF_ENABLE", "1") not in ("0", "false", "False")
 CAD_DIR = os.environ.get("CAD_DIR", DATA_DIR)
+# The fallback CAD has no fixed default. Parts come and go from CAD_DIR, and a
+# hard-coded filename stops the server starting the day that part is moved out.
+MESH_PATH = os.environ.get("MESH_PATH") or next(iter(find_ply_files(CAD_DIR)), "")
 PPF_LIBRARY = os.environ.get("PPF_LIBRARY", os.path.join(CODE_DIR, "Data", "ppf_library.npz"))
 PPF_MIN_MARGIN = float(os.environ.get("PPF_MIN_MARGIN", "0.0"))
 PPF_STRICT = os.environ.get("PPF_STRICT", "0") not in ("0", "false", "False")
@@ -377,6 +379,10 @@ def load_estimator():
     this one instance rather than a second FoundationPose. That is what makes it
     affordable to let the classifier choose the mesh per request.
     """
+    if not os.path.isfile(MESH_PATH):
+        raise SystemExit(
+            f"no fallback CAD: MESH_PATH={MESH_PATH!r} is not a file. Put a .ply in "
+            f"CAD_DIR={CAD_DIR} or set MESH_PATH to one.")
     mesh, _, _ = load_cad(MESH_PATH)
     symmetry_tfs = None
     if SYMMETRY_INFO:

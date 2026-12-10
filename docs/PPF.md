@@ -350,7 +350,7 @@ A reply without `object_name` still parses, so an older server keeps working.
 | `MESH_SCALE` | `0.001` | CAD units → metres, applied to every model (see Units above) |
 | `PPF_MIN_MARGIN` | `0.0` | margin below which a result is flagged ambiguous |
 | `PPF_STRICT` | `0` | `1` refuses ambiguous/failed classification instead of falling back |
-| `MESH_PATH` | `test_objv2_ear.ply` | fallback CAD when PPF is off or finds nothing |
+| `MESH_PATH` | the first `.ply` in `CAD_DIR` | fallback CAD when PPF is off or finds nothing |
 
 ## Known limits
 
