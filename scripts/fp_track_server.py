@@ -27,6 +27,8 @@ Configuration (env vars, all optional):
     MESH_SCALE   multiplied into the mesh on load (mm -> m)      (0.001)
     MESH_PATH    CAD loaded at startup, until a seed names another
                                                     (the first .ply in CAD_DIR)
+    FP_MAX_FACES meshes with more triangles are simplified before rendering;
+                 GPU memory grows with triangle count. 0 disables.  (20000)
     TRACK_HOST   bind address; the client is on this machine    (127.0.0.1)
     TRACK_PORT                                                    (5001)
     ZFAR         depth beyond this many metres is discarded      (3.0)
@@ -46,7 +48,7 @@ sys.path.insert(0, os.path.join(CODE_DIR, "scripts"))
 
 import torch  # noqa: E402
 from estimater import FoundationPose, PoseRefinePredictor, dr, set_logging_format, set_seed  # noqa: E402
-from fp_tracking import Tracker, TrackingServer  # noqa: E402
+from fp_tracking import Tracker, TrackingServer, simplify_for_render  # noqa: E402
 
 DATA_DIR = os.path.join(CODE_DIR, "Data", "Input")
 CAD_DIR = os.environ.get("CAD_DIR", DATA_DIR)
@@ -56,6 +58,7 @@ MESH_SCALE = float(os.environ.get("MESH_SCALE", "0.001"))
 MESH_PATH = os.environ.get("MESH_PATH") or next(iter(sorted(
     os.path.join(CAD_DIR, f) for f in os.listdir(CAD_DIR) if f.lower().endswith('.ply')
 ) if os.path.isdir(CAD_DIR) else []), "")
+FP_MAX_FACES = int(os.environ.get("FP_MAX_FACES", "20000"))
 TRACK_HOST = os.environ.get("TRACK_HOST", "127.0.0.1")
 TRACK_PORT = int(os.environ.get("TRACK_PORT", "5001"))
 ZFAR = float(os.environ.get("ZFAR", "3.0"))
@@ -74,7 +77,7 @@ _meshes = {}
 
 def load_cad(path):
     if path not in _meshes:
-        mesh = trimesh.load(path, force="mesh")
+        mesh = simplify_for_render(trimesh.load(path, force="mesh"), FP_MAX_FACES)
         if MESH_SCALE != 1.0:
             mesh.apply_scale(MESH_SCALE)
         _meshes[path] = mesh

@@ -52,6 +52,39 @@ DEFAULTS = {
 _THREAD_PREFIX = "fp-track"
 
 
+def simplify_for_render(mesh, max_faces):
+    """A CAD mesh cut down to `max_faces` triangles, for FoundationPose to render.
+
+    FoundationPose's GPU memory grows with the mesh, not with the part: register()
+    transforms every vertex into each of its 252 pose hypotheses at once, several
+    tensors deep, and nvdiffrast holds its own copy. An 8-vertex FreeCAD box costs
+    nothing; a 400 000-triangle remeshed scan costs about 13 GB and does not fit a
+    16 GB card. The networks look at 160x160 crops, so nothing past a few thousand
+    triangles reaches them anyway -- quadric decimation of the largest part here to
+    20 000 faces moved its surface by under 0.1mm.
+
+    The CAD frame is untouched, so poses mean exactly what they did. Meshes already
+    under the limit are returned as they are. `max_faces <= 0` turns this off.
+    """
+    if max_faces <= 0 or len(mesh.faces) <= max_faces:
+        return mesh
+    import open3d as o3d
+    import trimesh
+    started = time.perf_counter()
+    dense = o3d.geometry.TriangleMesh(o3d.utility.Vector3dVector(np.asarray(mesh.vertices)),
+                                      o3d.utility.Vector3iVector(np.asarray(mesh.faces)))
+    colors = getattr(mesh.visual, 'vertex_colors', None)
+    if colors is not None and len(colors) == len(mesh.vertices):
+        dense.vertex_colors = o3d.utility.Vector3dVector(np.asarray(colors)[:, :3] / 255.0)
+    light = dense.simplify_quadric_decimation(int(max_faces))
+    out = trimesh.Trimesh(np.asarray(light.vertices), np.asarray(light.triangles), process=False)
+    if light.has_vertex_colors():
+        out.visual.vertex_colors = (np.asarray(light.vertex_colors) * 255).astype(np.uint8)
+    log.info(f"simplified mesh for rendering: {len(mesh.faces)} -> {len(out.faces)} faces "
+             f"({time.perf_counter() - started:.1f}s)")
+    return out
+
+
 def register_cropped(est, K, rgb, depth, mask, iteration=5, margin_px=40):
     """`est.register` on the part of the frame it actually looks at (see
     fp_stream.register_roi). Same pose, a fraction of the GPU memory: a full

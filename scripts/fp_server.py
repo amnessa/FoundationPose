@@ -99,6 +99,11 @@ Configuration (all optional, via env vars):
                      the laptop's RTX 4060, so docker/run_container.sh sets 1 there.
                      Off by default: equivalence to the full-frame register is not
                      yet verified on a frame with a real part in it.      (0)
+    FP_MAX_FACES     CAD meshes with more triangles than this are simplified before
+                     FoundationPose renders them (the files, and the PPF library
+                     built from them, are untouched). GPU memory in register()
+                     grows with triangle count: a 400k-triangle mesh needs about
+                     13 GB and runs a 16 GB card out of memory. 0 disables. (20000)
     ZFAR             depth beyond this many metres is discarded (3.0)
     SAM2_CKPT/CFG    SAM2 checkpoint and its matching config
     TIMING_CSV       every request's per-stage timings are appended here, one row
@@ -151,7 +156,7 @@ from ppf_classifier import (  # noqa: E402
     scene_cloud_from_mask,
     scene_points_from_mask,
 )
-from fp_tracking import Tracker, TrackingServer, register_cropped  # noqa: E402
+from fp_tracking import Tracker, TrackingServer, register_cropped, simplify_for_render  # noqa: E402
 
 app = Flask(__name__)
 
@@ -161,6 +166,7 @@ OUTPUT_DIR = os.path.join(CODE_DIR, "Data", "Output", "foundationpose_results")
 MESH_SCALE = float(os.environ.get("MESH_SCALE", "0.001"))
 SYMMETRY_INFO = os.environ.get("SYMMETRY_INFO", "")
 EST_REFINE_ITER = int(os.environ.get("EST_REFINE_ITER", "5"))
+FP_MAX_FACES = int(os.environ.get("FP_MAX_FACES", "20000"))
 ZFAR = float(os.environ.get("ZFAR", "3.0"))
 
 PPF_ENABLE = os.environ.get("PPF_ENABLE", "1") not in ("0", "false", "False")
@@ -349,7 +355,7 @@ def load_cad(path):
     """
     if path in _mesh_cache:
         return _mesh_cache[path]
-    mesh = trimesh.load(path, force='mesh')
+    mesh = simplify_for_render(trimesh.load(path, force='mesh'), FP_MAX_FACES)
     if MESH_SCALE != 1.0:
         mesh.apply_scale(MESH_SCALE)
     to_origin, extents = trimesh.bounds.oriented_bounds(mesh)
@@ -366,7 +372,7 @@ def load_cad(path):
     else:
         tex = "none (flat gray)"
     logging.info(f"loaded CAD {os.path.basename(path)}: extents={mesh.extents.round(4)}m "
-                 f"texture={tex}")
+                 f"{len(mesh.faces)} faces texture={tex}")
     _mesh_cache[path] = (mesh, to_origin, bbox)
     return _mesh_cache[path]
 
@@ -793,6 +799,7 @@ def health():
         "fallback_mesh_path": MESH_PATH,
         "mesh_scale": MESH_SCALE,
         "est_refine_iter": EST_REFINE_ITER,
+        "fp_max_faces": FP_MAX_FACES,
         "interactive": bool(os.environ.get('DISPLAY')),
         "busy": _lock.locked(),
         "ppf": {

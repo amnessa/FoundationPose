@@ -8391,3 +8391,68 @@ timestamp,request_id,endpoint,status,object_name,stage,cad,seconds,detail
 2026-12-07T15:00:50,37,/predict_pose,success,plate,FoundationPose register,,1.2556,5 refine iters
 2026-12-07T15:00:50,37,/predict_pose,success,plate,overlay + artifacts,,0.1005,
 2026-12-07T15:00:50,37,/predict_pose,success,plate,TOTAL,,9.6071,
+2026-12-10T15:54:31,1,startup,success,,load FoundationPose (scorer + refiner),,4.1062,
+2026-12-10T15:54:31,1,startup,success,,load PPF library,,8.6654,
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,ARC101_150_fixed,0.3978,597 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,ARC101_170_fixed,0.4148,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,ARC76_170_fixed,0.5159,581 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,E101_fixed,0.4520,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,E60_fixed,0.5284,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,E76_fixed,0.4956,572 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,R101_fixed,0.4455,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,RF50_fixed,0.7745,540 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,RF60T_fixed,0.8820,591 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,RF60_fixed,0.6844,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,RM50_fixed,0.5108,540 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,RR80_fixed,0.7515,546 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,S42_fixed,0.4995,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,S60_fixed,0.6166,600 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,ppf: train detector,S76_fixed,0.3539,549 model pts (included above)
+2026-12-10T15:54:31,1,startup,success,,load SAM2,,0.6424,
+2026-12-10T15:54:31,1,startup,success,,TOTAL,,13.4140,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,receive + decode frame,,1.0795,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,segmentation (SAM2),,2.3964,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,mask -> scene point cloud,,0.0961,"2000 pts to vote, 3685 to score"
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: scene prep + extent filter,,0.0550,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,RF60_fixed,0.2831,match=0.091s verify=0.192s score=0.551
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,S60_fixed,0.2873,match=0.106s verify=0.181s score=0.502
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,RF60T_fixed,0.2936,match=0.094s verify=0.200s score=0.485
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,RR80_fixed,0.2725,match=0.080s verify=0.193s score=0.453
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,RM50_fixed,0.2556,match=0.071s verify=0.184s score=0.450
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,E76_fixed,0.2819,match=0.096s verify=0.186s score=0.438
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,S76_fixed,0.2782,match=0.082s verify=0.197s score=0.425
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,E60_fixed,0.2965,match=0.103s verify=0.194s score=0.375
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,S42_fixed,0.2639,match=0.091s verify=0.173s score=0.355
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,ARC101_150_fixed,0.3021,match=0.101s verify=0.201s score=0.349
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,RF50_fixed,0.2723,match=0.075s verify=0.197s score=0.337
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,ARC101_170_fixed,0.2961,match=0.103s verify=0.193s score=0.267
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,E101_fixed,0.2707,match=0.087s verify=0.184s score=0.219
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,ARC76_170_fixed,0.0000,rejected by extent filter: scene 107mm exceeds CAD 91mm by 18%
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,ppf: match + verify,R101_fixed,0.0000,rejected by extent filter: scene 107mm is only 42% of CAD 253mm
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,wait for GPU (tracking),,0.0001,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,CAD load / switch,,4.0144,
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,FoundationPose register,,3.7354,5 refine iters
+2026-12-10T16:22:35,2,/predict_pose,error,RF60_fixed,TOTAL,,15.0340,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,receive + decode frame,,1.1756,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,segmentation (SAM2),,0.0580,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,mask -> scene point cloud,,0.0888,"2000 pts to vote, 4162 to score"
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: scene prep + extent filter,,0.0540,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,S60_fixed,0.2816,match=0.102s verify=0.180s score=0.442
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,RF60T_fixed,0.3283,match=0.122s verify=0.206s score=0.424
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,RF60_fixed,0.3162,match=0.113s verify=0.203s score=0.408
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,E76_fixed,0.2946,match=0.101s verify=0.194s score=0.381
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,S42_fixed,0.2681,match=0.090s verify=0.178s score=0.376
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,E60_fixed,0.2781,match=0.099s verify=0.179s score=0.370
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,S76_fixed,0.2707,match=0.084s verify=0.187s score=0.355
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,RR80_fixed,0.3051,match=0.103s verify=0.202s score=0.312
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,RM50_fixed,0.2793,match=0.089s verify=0.190s score=0.289
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,RF50_fixed,0.2765,match=0.098s verify=0.178s score=0.279
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,ARC101_150_fixed,0.2875,match=0.105s verify=0.182s score=0.278
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,ARC101_170_fixed,0.2989,match=0.107s verify=0.192s score=0.275
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,E101_fixed,0.2897,match=0.092s verify=0.198s score=0.227
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,R101_fixed,0.3080,match=0.081s verify=0.227s score=0.129
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,ppf: match + verify,ARC76_170_fixed,0.0000,rejected by extent filter: scene 115mm exceeds CAD 91mm by 26%
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,wait for GPU (tracking),,0.0001,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,CAD load / switch,,3.9362,
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,FoundationPose register,,2.5522,5 refine iters
+2026-12-10T16:23:13,3,/predict_pose,error,S60_fixed,TOTAL,,11.9500,

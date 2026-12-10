@@ -773,6 +773,7 @@ separate those; they compete on score alone.
 | `PPF_NORMAL_RADIUS` | `0.015` | radius in metres of the plane fit behind each scene normal |
 | `PPF_MIN_MARGIN` / `PPF_STRICT` | `0.0` / `0` | ambiguity threshold / refuse when ambiguous |
 | `EST_REFINE_ITER` | `5` | FoundationPose refinement iterations |
+| `FP_MAX_FACES` | `20000` | CAD meshes with more triangles are simplified before FoundationPose renders them (files and PPF library untouched). `0` disables |
 | `ZFAR` | `3.0` | depth beyond this many metres is discarded |
 | `SYMMETRY_INFO` | – | BOP-style symmetry info for symmetric parts |
 | `TIMING_CSV` | `Data/Output/timings.csv` | where per-stage timings are appended |
@@ -882,6 +883,7 @@ is the only reliable check.
 | two parts keep swapping, small margin | first check the library is not older than the `.ply` files (a re-exported part is not picked up until `build_ppf_library.py` is run again; this is what confused `test_objv2_base` and `test_objv2_ear`). Otherwise they really are similar from one view (`plate` ↔ `vplate`). Raise `PPF_MIN_MARGIN`. |
 | startup log says the `.npz` is a "format-1 PPF library" | it was written before the dense verification clouds. The server rebuilds it from `CAD_DIR` on its own; nothing to do. |
 | one model never wins anywhere | check its printed extents; almost always an export-unit slip |
+| `CUDA out of memory` during `FoundationPose register` | the CAD has too many triangles. Register memory grows with triangle count (252 pose hypotheses of the mesh are transformed at once): a 300k–460k-triangle remeshed part needs about 13 GB. The server now simplifies such meshes to `FP_MAX_FACES` on load; check that it is not set to `0`. `REGISTER_CROP=1` lowers memory further. |
 | box in `vis_pose.png` is the right shape in the wrong place | classification right, pose wrong |
 | box in `vis_pose.png` is the wrong shape | classification wrong; check `classification.scores` |
 
